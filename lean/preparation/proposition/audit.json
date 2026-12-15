@@ -1,0 +1,85 @@
+{
+  "clauses": [
+    {
+      "boundary_cases": "第零轮只含 2、3。每轮所有值均至少为 2，所以自然数减一和通常的整数减一一致。",
+      "clause": "initial-values",
+      "conclusion": "Lean 的底值与双语文字逐项对应。生成集合包含两个种子及后续合法生成值。",
+      "definitions": "递推第零轮的元素恰为自然数 2 与 3。冻结稿第 17、42 行也显式写出初始集合。",
+      "dependencies": "从 Er77c 印本第 71 页直接读种子。OEIS A005244 的初始项与该读法相符。",
+      "hypotheses": "这两个种子由 Er77c 印本第 71 页“Another of his problems”段直接给出。",
+      "nonvacuity": "种子实际进入总集合，并在首轮合法产生 5，符合索引与 OEIS 的开头。",
+      "quantifiers": "题目固定初始值 2 与 3。密度命题无需对其他起点或初始集合进行全称量化。",
+      "scope_and_credit": "Douglas Hofstadter 是提问者，Paul Erdős 在 1977 年印本第 71 页记载。",
+      "verdict": "matches"
+    },
+    {
+      "boundary_cases": "2 与 3 可以产生 5。将 3 与自身相乘生成 8 的那一步因 x ≠ y 被排除。",
+      "clause": "distinct-member-products",
+      "conclusion": "每个合法乘积减一都被收入，产生结果的顺序和重复表示在集合中归并。",
+      "definitions": "对当轮集合 A，下一代候选值 z 的充要条件是 A 中有 x 与 y，x ≠ y 且 z=x*y−1。",
+      "dependencies": "Er77c 印本第 71 页规定互异元素。Korsky arXiv v1 引言和第 1 定理使用同一规则。",
+      "hypotheses": "两个因子都必须在同一轮已获得并且数值互异，对应原页的 two distinct elements。",
+      "nonvacuity": "首轮可用 2 和 3，后续还可用 2 与 5、3 与 5 产生 9 与 14。",
+      "quantifiers": "冻结文字对前一轮的每对互异成员都施行规则。Lean 对每个输出用存在的因子作见证。",
+      "scope_and_credit": "这一条检查原题的元素互异和完整生成规则。固定 Lean 源的作者归功见其第 3–12 行。",
+      "verdict": "matches"
+    },
+    {
+      "boundary_cases": "零轮直接取种子。第 n+1 轮若只生成已有结果，集合并集自然只计一次。",
+      "clause": "retained-finite-stages",
+      "conclusion": "Lean 的 Nat.rec 精确表达逐轮保留和加入，和冻结题面第 5、35 行一致。",
+      "definitions": "递推步用并集保留旧成员和所有新产生值。因此有限轮集合随轮数单调递增。",
+      "dependencies": "冻结 Target.lean 第 3–7 行和 plby 固定版第 6322–6338 行具有同一递推。",
+      "hypotheses": "该步使用上一轮已经获得的成员。原文 append 与 repeat indefinitely 支持此规则。",
+      "nonvacuity": "不同轮出现的两个成员可在较晚一轮同时找到，故每对可用成员最终都有机会生成。",
+      "quantifiers": "对每个自然数 n 定义第 n 轮。第 n+1 轮对第 n 轮的全部成员施行同一规则。",
+      "scope_and_credit": "原题的 append 对应保留旧值。后续精确自然密度证明所用的归纳定义具同一闭包。",
+      "verdict": "matches"
+    },
+    {
+      "boundary_cases": "两个种子的轮数见证为零。若输入轮数为 i 和 j，则输出在 max(i,j)+1 轮。",
+      "clause": "least-set-and-finite-membership",
+      "conclusion": "对轮数归纳得每个轮次的成员满足归纳谓词。归纳谓词的一次构造至多再增加一轮。",
+      "definitions": "总集合是全部有限轮的并集，等于包含种子且在互异乘积减一操作下闭合的最小集合。",
+      "dependencies": "plby 固定版第 6340–6381 行给出两向成员引理。Palomar Solution.lean 第 15–29 行定义并对应其归纳成员。",
+      "hypotheses": "最小性依赖保留旧值和按规则加入。任何满足种子与封闭要求的集合都必须包含每一轮。",
+      "nonvacuity": "除了 2 和 3，轮次并集还含 5、9、14。所有成员都有有限生成见证。",
+      "quantifiers": "成员资格存在一个有限轮数见证。来自不同轮的因子可提升到两个轮号的最大值。",
+      "scope_and_credit": "该等价把 Korsky 书面最小闭包、冻结逐轮定义及 Palomar 的归纳定义联系到同一集合。",
+      "verdict": "matches"
+    },
+    {
+      "boundary_cases": "阈值可以提高到 1。N=0 的空区间和除法在取正整数尾段后不影响命题。",
+      "clause": "uniform-eventual-positive-bound",
+      "conclusion": "若下极限 d>0，则可取 0<c<d 得最终下界。反过来最终下界使下极限至少为 c。",
+      "definitions": "自然数上的 Filter.atTop 最终性等价于从某个阈值起全称成立。正下密度按计数比例的下极限解释。",
+      "dependencies": "Erdős Problems #424 说明段、Formal Conjectures 固定版第 61–84 行与 Korsky v1 第 1 定理。",
+      "hypotheses": "原页措辞是 positive density。Erdős Problems #424 将正下密度说明为最可能的读法。",
+      "nonvacuity": "固定 c 的要求使零密度集合无法满足命题，即使有无限多的成员进入初始区间。",
+      "quantifiers": "存在一个与 x 无关的实数 c>0，再存在阈值，使其后每个自然数 x 都满足计数下界。",
+      "scope_and_credit": "完整目标回答 1977 原题的正下密度读法。Palomar 的后续定理还建立自然密度存在且等于 2/3。",
+      "verdict": "matches"
+    },
+    {
+      "boundary_cases": "相对上游 m<x 的计数，本题计数仅可能多计 x 本身。若 x 不是生成值，两计数相等。",
+      "clause": "inclusive-distinct-value-count",
+      "conclusion": "Lean 将计数嵌入实数并写成 c*x≤card，等价于双语稿所展示的 card≥cN。",
+      "definitions": "Finset.Icc 1 x 是含两端的自然数初始区间，filter 以生成集的成员关系筛选，card 统计互异值。",
+      "dependencies": "Target.lean 第 13–16 行。Palomar Solution.lean 第 31–35 行及 Main.lean 第 279–306 行。",
+      "hypotheses": "比例分母在尾段为正。生成值至少为 2，故去掉左端的 0 不会改变计数。",
+      "nonvacuity": "Palomar 的极限为 2/3。取正的 c=1/3，可令足够大的 x 的上游计数比例严格大于 c。",
+      "quantifiers": "对每个达到阈值的自然数 x，统计从 1 到 x 的全部生成值，再与同一个 c 乘 x 比较。",
+      "scope_and_credit": "Palomar v1 将精确密度结果记于 Dominik Opwis 名下。Formal Conjectures 固定版第 87–96 行附记 Claude。",
+      "verdict": "matches"
+    }
+  ],
+  "disposition": "supported",
+  "omitted_source_clauses": [],
+  "proposal_digest": "440daebb882ab66bd65682283310f7fd716e20c46dbfe5850d19d76de53829dd",
+  "repository": "lean4human/L4H-20261215-034418-2C1E-HofstadterProductMinusOnePositiveLowerDensity",
+  "reviewer_operation": "site-review-4c0MvjiReI_lcXWnp2p3GZb-PVqx1giBQhJvy-JsR4U",
+  "schema": "mathesis.paper-target-audit.v1",
+  "source_completeness_argument": "1977 年印本 p. 71 的原问在指定的正下密度读法下只有一个真假命题。冻结文本与 Lean 都固定相同种子、互异生成规则及同一生成集。选择 d 与 0 之间的 c 可从正下极限得到最终下界，最终下界也保证下极限为正，因此证明或否证冻结命题都直接回答原问。否证的量词是每个 c>0、每个阈值后都有一个 N 使计数小于 cN。Korsky 的第 1 定理和固定 lower-density Lean 定理直接覆盖此命题。Palomar 精确密度定理经生成集等价和端点比较也覆盖整个目标。",
+  "source_digest": "b4f3ddce09a7de9d4165a537bfdd708652d720eb5a3e66b5eeef2b9f2ac7b766",
+  "target_id": "proposition"
+}
