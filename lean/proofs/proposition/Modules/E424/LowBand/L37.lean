@@ -18,6 +18,52 @@ open Finset MeasureTheory
 
 namespace E424
 
+private theorem L37_shift (f g : ℝ → ℝ) {a b u u' Kf Kg : ℝ}
+    (hu : u ≤ u') (hw : a + (u' - u) ≤ b) (hKg : 0 ≤ Kg)
+    (hfB : ∀ z, a ≤ z → 0 ≤ f (z + u) ∧ f (z + u) ≤ 2)
+    (hgB : ∀ z, a ≤ z → 0 ≤ g z ∧ g z ≤ 2)
+    (hfL : ∀ z z', a ≤ z → a ≤ z' →
+      |f (z + u) - f (z' + u)| ≤ Kf * |z - z'|)
+    (hgL : ∀ z z', a ≤ z → a ≤ z' → |g z - g z'| ≤ Kg * |z - z'|) :
+    |(∫ x in a..b, |f (x + u) - g x|) - (∫ x in a..b, |f (x + u') - g x|)| ≤
+      Kg * (u' - u) * (b - a) + 2 * 2 * (u' - u) := by
+  let J (t z : ℝ) := |f (z + u) - g (z - t)|
+  have hw0 : 0 ≤ u' - u := sub_nonneg.mpr hu
+  have hJc (t : ℝ) (ht : 0 ≤ t) : ContinuousOn (J t) (Set.Icc (a + t) (b + t)) := by
+    refine continuousOn_of_lip (C := Kf + Kg) ?_
+    intro z hz z' hz'
+    have hA := hfL z z' (by linarith only [hz.1]) (by linarith only [hz'.1])
+    have hB := hgL (z - t) (z' - t) (by linarith only [hz.1]) (by linarith only [hz'.1])
+    rw [show z - t - (z' - t) = z - z' by ring] at hB
+    change | |f (z + u) - g (z - t)| - |f (z' + u) - g (z' - t)| | ≤ _
+    exact (abs_abs_sub_le hA hB).trans (le_of_eq (by ring))
+  have hJb (t z : ℝ) (ht : 0 ≤ t) (hz : a + t ≤ z) : |J t z| ≤ 2 := by
+    have hA := hfB z (by linarith only [hz, ht])
+    have hB := hgB (z - t) (by linarith only [hz])
+    change | |f (z + u) - g (z - t)| | ≤ 2
+    rw [abs_abs, abs_le]
+    constructor <;> linarith only [hA.1, hA.2, hB.1, hB.2]
+  have hKJ : ∀ z ∈ Set.Icc (a + (u' - u)) b, |J (u' - u) z - J 0 z| ≤ Kg * (u' - u) := by
+    intro z hz
+    have h1 := abs_abs_sub_le_self (A := f (z + u)) (B := g (z - (u' - u))) (C := g z)
+    have h2 := hgL (z - (u' - u)) z (by linarith only [hz.1]) (by linarith only [hz.1, hw0])
+    rw [show z - (u' - u) - z = -(u' - u) by ring, abs_neg, abs_of_nonneg hw0] at h2
+    simpa only [J, sub_zero] using h1.trans h2
+  have hJ0 : ContinuousOn (J 0) (Set.Icc a b) := by
+    simpa only [add_zero] using hJc 0 le_rfl
+  have hbound := shift_bound hw0 hw (mul_nonneg hKg hw0) (hJc (u' - u) hw0) hJ0 hKJ
+    (fun z hz => hJb (u' - u) z hw0 (hw.trans hz.1))
+    (fun z hz => hJb 0 z le_rfl (by simpa only [add_zero] using hz.1))
+  have hIu' : (∫ x in a..b, |f (x + u') - g x|) =
+      ∫ z in (a + (u' - u))..(b + (u' - u)), J (u' - u) z := by
+    rw [← intervalIntegral.integral_comp_add_right (J (u' - u)) (u' - u)]
+    apply intervalIntegral.integral_congr
+    intro x _
+    simp only [J]
+    rw [show x + (u' - u) + u = x + u' by ring, show x + (u' - u) - (u' - u) = x by ring]
+  rw [hIu', abs_sub_comm]
+  simpa only [J, sub_zero] using hbound
+
 /-- **Lemma 37**, `d` is Lipschitz with the small bound `8 Q_y`. -/
 theorem L37 (η τ : ℝ) (hη : 0 < η) (hη1 : η ≤ 1 / 1000) (hτ : 0 < τ) (hτ1 : τ ≤ η / 4) :
     ∃ N0 : ℝ, ∀ W : Win, W.Adm η N0 →
@@ -33,8 +79,8 @@ theorem L37 (η τ : ℝ) (hη : 0 < η) (hη1 : η ≤ 1 / 1000) (hτ : 0 < τ)
   set T := max (12 / η) (2 * |Real.log (max N1 1)| + 1) with hT
   have hTa : 12 / η ≤ T := le_max_left _ _
   have hTb : 2 * |Real.log (max N1 1)| + 1 ≤ T := le_max_right _ _
-  have hlo0 : 0 < W.lo := by linarith [hW.three_le]
-  have hlo1 : 1 ≤ W.lo := by linarith [hW.three_le]
+  have hlo0 : 0 < W.lo := by linarith only [hW.three_le]
+  have hlo1 : 1 ≤ W.lo := by linarith only [hW.three_le]
   have hLT : T ≤ Real.log W.lo := by
     rw [← Real.log_exp T]
     exact Real.log_le_log (Real.exp_pos T) hW.le_lo
@@ -44,12 +90,13 @@ theorem L37 (η τ : ℝ) (hη : 0 < η) (hη1 : η ≤ 1 / 1000) (hτ : 0 < τ)
     rwa [div_le_iff₀ hη, mul_comm] at h
   have hlen : η * Real.log W.lo ≤ W.len := hW.le_len
   have hLt : Lt W τ = τ * (0.4 * Real.log W.lo) := rfl
-  have hLt0 : 0 ≤ Lt W τ := by rw [hLt]; positivity
-  have hLt1 : Lt W τ ≤ 0.1 * (η * Real.log W.lo) := by rw [hLt]; nlinarith
+  have hLt1 : Lt W τ ≤ 0.1 * (η * Real.log W.lo) := by
+    rw [hLt]
+    nlinarith only [mul_le_mul_of_nonneg_right hτ1 hL0.le]
   have hXdef : Xlen W τ = W.len - 6 - 2 * Lt W τ := rfl
-  have hX1 : 1 ≤ Xlen W τ := by rw [hXdef]; linarith
-  have hXw : Lt W τ + 2 ≤ Xlen W τ := by rw [hXdef]; linarith
-  have hXpos : 0 < Xlen W τ := by linarith
+  have hX1 : 1 ≤ Xlen W τ := by rw [hXdef]; linarith only [hηL, hlen, hLt1]
+  have hXw : Lt W τ + 2 ≤ Xlen W τ := by rw [hXdef]; linarith only [hηL, hlen, hLt1]
+  have hXpos : 0 < Xlen W τ := by linarith only [hX1]
   -- the scale `lo' = lo / Y5 = lo^0.6`, the lower limit of `dq` is `log lo' + 3`
   have hY5pos : 0 < Y5 W := Real.rpow_pos_of_pos hlo0 _
   have hY5log : Real.log (Y5 W) = 0.4 * Real.log W.lo := by
@@ -63,24 +110,24 @@ theorem L37 (η τ : ℝ) (hη : 0 < η) (hη1 : η ≤ 1 / 1000) (hτ : 0 < τ)
   have hlogM : Real.log (max N1 1) ≤ 0.6 * Real.log W.lo := by
     have h1 := le_abs_self (Real.log (max N1 1))
     have h2 : 2 * |Real.log (max N1 1)| + 1 ≤ Real.log W.lo := hTb.trans hLT
-    linarith
+    linarith only [h1, h2, hL0]
   have hMlo' : max N1 1 ≤ (Wy W).lo :=
     (Real.log_le_log_iff hMpos hlo'pos).1 (by rw [hlo'log]; exact hlogM)
   have hMlo : max N1 1 ≤ W.lo :=
-    (Real.log_le_log_iff hMpos hlo0).1 (by linarith)
+    (Real.log_le_log_iff hMpos hlo0).1 (by linarith only [hlogM, hL0])
   have hFn := hN1 W.lo ((le_max_left _ _).trans hMlo)
   have hFy := hN1 (Wy W).lo ((le_max_left _ _).trans hMlo')
   have hlo'1 : 1 ≤ (Wy W).lo := hM1.trans hMlo'
   have hQ' : 1 ≤ Qs (Wy W).lo := Real.one_le_rpow hlo'1 (by norm_num)
-  have hQ'0 : 0 ≤ Qs (Wy W).lo := by linarith
+  have hQ'0 : 0 ≤ Qs (Wy W).lo := by linarith only [hQ']
   have hup : ∀ lo : ℝ, 1 ≤ lo → lo ^ (-(0.4 : ℝ)) ≤ 1 := fun lo h =>
     Real.rpow_le_one_of_one_le_of_nonpos h (by norm_num)
   have hupn := hup W.lo hlo1
   have hupy := hup (Wy W).lo hlo'1
   have hFnB : ∀ x, Real.log W.lo + 1 ≤ x → 0 ≤ Fb (Qs W.lo) x ∧ Fb (Qs W.lo) x ≤ 2 := fun x hx =>
-    ⟨(hFn x hx).1, by linarith [(hFn x hx).2.1]⟩
+    ⟨(hFn x hx).1, by linarith only [(hFn x hx).2.1, hupn]⟩
   have hFyB : ∀ x, Real.log (Wy W).lo + 1 ≤ x → 0 ≤ Fb (Qs (Wy W).lo) x ∧ Fb (Qs (Wy W).lo) x ≤ 2 :=
-    fun x hx => ⟨(hFy x hx).1, by linarith [(hFy x hx).2.1]⟩
+    fun x hx => ⟨(hFy x hx).1, by linarith only [(hFy x hx).2.1, hupy]⟩
   have hFnL : ∀ x x', Real.log W.lo + 1 ≤ x → Real.log W.lo + 1 ≤ x' →
       |Fb (Qs W.lo) x - Fb (Qs W.lo) x'| ≤ 4 * Qs W.lo * |x - x'| :=
     fun x x' hx hx' => (hFn x hx).2.2 x' hx'
@@ -97,78 +144,26 @@ theorem L37 (η τ : ℝ) (hη : 0 < η) (hη1 : η ≤ 1 / 1000) (hτ : 0 < τ)
     ring
   have hw0 : 0 ≤ u' - u := sub_nonneg.2 huu
   have hwb : a + (u' - u) ≤ b := by
-    have := hu.1
-    have := hu'.2
-    linarith
+    linarith only [hu.1, hu'.2, hab, hXw]
   -- arguments stay in the regions where `F̄_n` and `F̄_y` are bounded and Lipschitz
   have hAr : ∀ z, a ≤ z → Real.log W.lo + 1 ≤ z + u := fun z hz => by
-    have := hu.1
-    linarith [hell, ha]
+    linarith only [hu.1, hz, hell, ha]
   have hBr : ∀ z, a ≤ z → Real.log (Wy W).lo + 1 ≤ z := fun z hz => by
-    linarith [hlo'log, hell, ha]
-  -- the integral over `[a, b]` with `u' = u + w`, after `x ↦ z - w`: `F̄_y` is evaluated on `[a, b]`
-  set K : ℝ → ℝ := fun z => |Fb (Qs W.lo) (z + u) - Fb (Qs (Wy W).lo) (z - (u' - u))| with hK_def
-  set J : ℝ → ℝ := fun z => |Fb (Qs W.lo) (z + u) - Fb (Qs (Wy W).lo) z| with hJ_def
-  have hIu' : (∫ x in a..b, |Fb (Qs W.lo) (x + u') - Fb (Qs (Wy W).lo) x|)
-      = ∫ z in (a + (u' - u))..(b + (u' - u)), K z := by
-    rw [← intervalIntegral.integral_comp_add_right K (u' - u)]
-    apply intervalIntegral.integral_congr
-    intro x _
-    simp only [hK_def]
-    rw [show x + (u' - u) + u = x + u' by ring, show x + (u' - u) - (u' - u) = x by ring]
-  have hKc : ContinuousOn K (Set.Icc (a + (u' - u)) (b + (u' - u))) := by
-    refine continuousOn_of_lip (C := 4 * Qs W.lo + 4 * Qs (Wy W).lo) ?_
-    intro z hz z' hz'
-    simp only [hK_def]
-    have hA := hFnL (z + u) (z' + u) (hAr z (by linarith [hz.1])) (hAr z' (by linarith [hz'.1]))
-    have hB := hFyL (z - (u' - u)) (z' - (u' - u))
-      (hBr _ (by linarith [hz.1])) (hBr _ (by linarith [hz'.1]))
-    rw [show z + u - (z' + u) = z - z' by ring] at hA
-    rw [show z - (u' - u) - (z' - (u' - u)) = z - z' by ring] at hB
-    refine (abs_abs_sub_le hA hB).trans (le_of_eq ?_)
-    ring
-  have hJc : ContinuousOn J (Set.Icc a b) := by
-    refine continuousOn_of_lip (C := 4 * Qs W.lo + 4 * Qs (Wy W).lo) ?_
-    intro z hz z' hz'
-    simp only [hJ_def]
-    have hA := hFnL (z + u) (z' + u) (hAr z hz.1) (hAr z' hz'.1)
-    have hB := hFyL z z' (hBr z hz.1) (hBr z' hz'.1)
-    rw [show z + u - (z' + u) = z - z' by ring] at hA
-    refine (abs_abs_sub_le hA hB).trans (le_of_eq ?_)
-    ring
-  have hKJ : ∀ z ∈ Set.Icc (a + (u' - u)) b, |K z - J z| ≤ 4 * Qs (Wy W).lo * (u' - u) := by
-    intro z hz
-    simp only [hK_def, hJ_def]
-    have h1 := abs_abs_sub_le_self (A := Fb (Qs W.lo) (z + u))
-      (B := Fb (Qs (Wy W).lo) (z - (u' - u))) (C := Fb (Qs (Wy W).lo) z)
-    have h2 := hFyL (z - (u' - u)) z (hBr _ (by linarith [hz.1])) (hBr z (by linarith [hz.1]))
-    rw [show z - (u' - u) - z = -(u' - u) by ring, abs_neg, abs_of_nonneg hw0] at h2
-    exact h1.trans h2
-  have hKb : ∀ z ∈ Set.Icc b (b + (u' - u)), |K z| ≤ 2 := by
-    intro z hz
-    simp only [hK_def]
-    have hA := hFnB (z + u) (hAr z (by linarith [hz.1]))
-    have hB := hFyB (z - (u' - u)) (hBr _ (by linarith [hz.1]))
-    rw [abs_of_nonneg (abs_nonneg _), abs_le]
-    constructor <;> linarith [hA.1, hA.2, hB.1, hB.2]
-  have hJb : ∀ z ∈ Set.Icc a (a + (u' - u)), |J z| ≤ 2 := by
-    intro z hz
-    simp only [hJ_def]
-    have hA := hFnB (z + u) (hAr z hz.1)
-    have hB := hFyB z (hBr z hz.1)
-    rw [abs_of_nonneg (abs_nonneg _), abs_le]
-    constructor <;> linarith [hA.1, hA.2, hB.1, hB.2]
-  have hbound := shift_bound hw0 hwb (mul_nonneg (by linarith) hw0) hKc hJc hKJ hKb hJb
-  have key : |(∫ x in a..b, |Fb (Qs W.lo) (x + u) - Fb (Qs (Wy W).lo) x|) -
-      (∫ x in a..b, |Fb (Qs W.lo) (x + u') - Fb (Qs (Wy W).lo) x|)| ≤
-      4 * Qs (Wy W).lo * (u' - u) * (b - a) + 2 * 2 * (u' - u) := by
-    rw [hIu', abs_sub_comm]
-    exact hbound
+    linarith only [hz, hlo'log, hell, ha]
+  have hKg : 0 ≤ 4 * Qs (Wy W).lo := mul_nonneg (by norm_num) hQ'0
+  have key := L37_shift (Fb (Qs W.lo)) (Fb (Qs (Wy W).lo)) huu hwb hKg
+    (fun z hz => hFnB (z + u) (hAr z hz)) (fun z hz => hFyB z (hBr z hz))
+    (Kf := 4 * Qs W.lo)
+    (fun z z' hz hz' => by
+      have h := hFnL (z + u) (z' + u) (hAr z hz) (hAr z' hz')
+      rwa [show z + u - (z' + u) = z - z' by ring] at h)
+    (fun z z' hz hz' => hFyL z z' (hBr z hz) (hBr z' hz'))
   rw [hab] at key
   have habs : |u - u'| = u' - u := by rw [abs_sub_comm]; exact abs_of_nonneg hw0
-  have hQX : 1 ≤ Qs (Wy W).lo * Xlen W τ := by nlinarith
+  have hQX : 1 ≤ Qs (Wy W).lo * Xlen W τ := by
+    simpa only [one_mul] using mul_le_mul hQ' hX1 (by norm_num : (0 : ℝ) ≤ 1) hQ'0
   have hw_le : u' - u ≤ (u' - u) * (Qs (Wy W).lo * Xlen W τ) := le_mul_of_one_le_right hw0 hQX
   rw [← sub_div, abs_div, abs_of_pos hXpos, div_le_iff₀ hXpos, habs]
-  nlinarith [key, hw_le]
+  nlinarith only [key, hw_le]
 
 end E424

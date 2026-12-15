@@ -38,7 +38,7 @@ private theorem L27_badPlus_bound {η N0 B e0 : ℝ} (W : Win) (S : Finset ℕ) 
       have hn1 := one_le_of_mem_pts hW hn
       have hnh : (n : ℝ) ≤ W.hi := ((Win.mem_pts hlo0.le hhi0.le).mp hn).2
       have hbound := hrcB n hn1 (hnh.trans (le_add_of_nonneg_right (Nat.cast_nonneg H)))
-      exact add_le_add_right (mul_le_mul_of_nonneg_right hbound (ind_nonneg (3 * n ∈ Es 3))) _
+      exact add_le_add (mul_le_mul_of_nonneg_right hbound (ind_nonneg (3 * n ∈ Es 3))) le_rfl
   rw [Win.E_add, Win.E_add, Win.E_const_mul, E_family_eq W hlo0 hhi S hs_one (fun x => ind (x ∈ G3))] at hmono2
   rw [Win.E_add, E_family_eq W hlo0 hhi S hs_one (fun x => ind (x ∈ G3))] at hmono1
   have hfam : ∑ s ∈ S, 1 / (s : ℝ) * (W.div s).E (fun x => ind (x ∈ G3)) ≤ ms S * e0 := by
@@ -71,8 +71,11 @@ private theorem L27_card_error {η C q : ℝ} (W : Win) (S : Finset ℕ) (H : �
     (div_le_iff₀ (mul_pos hη hq)).mp hqlo
   have key : C * ((S.card : ℝ) ^ 2 * Real.sqrt H) ≤ q * (W.lo * W.len) := by
     calc C * ((S.card : ℝ) ^ 2 * Real.sqrt H) ≤ C * (W.lo ^ (0.94 : ℝ) * Real.log W.lo) := by
-          gcongr
-      _ ≤ (W.lo ^ (0.06 : ℝ) * (η * q)) * (W.lo ^ (0.94 : ℝ) * Real.log W.lo) := by gcongr
+          exact mul_le_mul_of_nonneg_left
+            (mul_le_mul hc2 hsqH (Real.sqrt_nonneg _) (Real.rpow_nonneg hlo0.le _)) hCpos.le
+      _ ≤ (W.lo ^ (0.06 : ℝ) * (η * q)) * (W.lo ^ (0.94 : ℝ) * Real.log W.lo) :=
+        mul_le_mul_of_nonneg_right h2
+          (mul_nonneg (Real.rpow_nonneg hlo0.le _) ((le_trans (by norm_num : (0 : ℝ) ≤ 1) hHpos).trans hHl))
       _ = (W.lo ^ (0.06 : ℝ) * W.lo ^ (0.94 : ℝ)) * (η * q * Real.log W.lo) := by ring
       _ = W.lo * (η * q * Real.log W.lo) := by rw [h1]
       _ = q * W.lo * (η * Real.log W.lo) := by ring
@@ -357,7 +360,10 @@ theorem L27 (η cS τ e : ℝ) (hη : 0 < η) (hη1 : η ≤ 1 / 1000) (hc : 0 <
       ms S * ((W.div (W.lo ^ κ)).E F + (2 * τ / η + e / 2)) := by
     rw [ms, Finset.sum_mul]
     exact sum_le_sum fun s hs => mul_le_mul_of_nonneg_left (hdiff s hs) (by positivity)
+  have hBad2 : 2 * W.E (fun n => ∑ s ∈ S with s ∣ n, ind (F n > F (n / s))) ≤
+      2 * (6 * B * e0 + ms S * e0) :=
+    mul_le_mul_of_nonneg_left hBad (by norm_num)
   exact L27_final hmpos he hE hid hrc hSig1 hSig2 hbc0
-    ((add_le_add_right (mul_le_mul_of_nonneg_left hBad (by norm_num)) _).trans hT)
+    ((add_le_add hBad2 le_rfl).trans hT)
 
 end E424
