@@ -243,6 +243,95 @@ theorem rate_tendsto (a b c : ℝ) : Tendsto
     rw [← Real.rpow_one_add' ht.le (by norm_num)]; norm_num
   rw [this]; ring
 
+private theorem propD_eventually_rigidity_range (K : ℝ) (hK : 1 ≤ K) :
+    ∀ᶠ lo : ℝ in atTop, 54 * (K * Real.log (Real.log lo)) ^ 6 ≤ lo ^ (0.01 : ℝ) := by
+  have hK0 : 0 < K := zero_lt_one.trans_le hK
+  have h := isLittleO_log_rpow_rpow_atTop (6 : ℝ) (show (0 : ℝ) < 0.01 by norm_num)
+  have h' := h.bound (show 0 < 1 / (54 * K ^ 6) by positivity)
+  have hll : Tendsto (fun lo : ℝ => Real.log (Real.log lo)) atTop atTop :=
+    Real.tendsto_log_atTop.comp Real.tendsto_log_atTop
+  filter_upwards [h', eventually_ge_atTop (Real.exp 1), hll.eventually_ge_atTop 0] with lo h1 h2 h3
+  have hlo : 0 < lo := (Real.exp_pos 1).trans_le h2
+  have hl : 1 ≤ Real.log lo := by rwa [Real.le_log_iff_exp_le hlo]
+  have hl0 : 0 ≤ Real.log lo := zero_le_one.trans hl
+  have hl2 : Real.log (Real.log lo) ≤ Real.log lo := Real.log_le_self (zero_lt_one.trans_le hl)
+  rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity),
+    show (6 : ℝ) = ((6 : ℕ) : ℝ) by norm_num, Real.rpow_natCast] at h1
+  calc
+    54 * (K * Real.log (Real.log lo)) ^ 6 ≤ 54 * (K * Real.log lo) ^ 6 := by gcongr
+    _ = 54 * K ^ 6 * Real.log lo ^ 6 := by ring
+    _ ≤ 54 * K ^ 6 * (1 / (54 * K ^ 6) * lo ^ (0.01 : ℝ)) := by gcongr
+    _ = lo ^ (0.01 : ℝ) := by field_simp
+
+private theorem propD_eventually_log_pow (m : ℕ) :
+    ∀ᶠ lo : ℝ in atTop, Real.log lo ^ m ≤ lo ^ (0.01 : ℝ) := by
+  have h := isLittleO_log_rpow_rpow_atTop (m : ℝ) (show (0 : ℝ) < 0.01 by norm_num)
+  filter_upwards [h.bound one_pos, eventually_ge_atTop 1] with lo hbound hlo
+  have hlo0 : 0 ≤ lo := zero_le_one.trans hlo
+  have hl : 0 ≤ Real.log lo := Real.log_nonneg hlo
+  rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity), one_mul,
+    Real.rpow_natCast] at hbound
+  exact hbound
+
+private theorem propD_log_div_bound {K t : ℝ} {J : ℕ}
+    (hK : 1 ≤ K) (ht : 0 < t) (hJ : 3 ≤ J) (hKJ : t ≤ K * J) :
+    Real.log J ^ 3 / (J : ℝ) ^ 2 ≤ (216 * K ^ (3 / 2 : ℝ)) * t ^ (-(3 / 2) : ℝ) := by
+  have hK0 : 0 < K := zero_lt_one.trans_le hK
+  have hJ3 : (3 : ℝ) ≤ J := by exact_mod_cast hJ
+  have hJ1 : (1 : ℝ) ≤ J := by linarith only [hJ3]
+  have hJ0 : (0 : ℝ) < J := zero_lt_one.trans_le hJ1
+  have hlJ : Real.log J ≤ 6 * (J : ℝ) ^ (1 / 6 : ℝ) := by
+    have hlog := Real.log_le_rpow_div hJ0.le (show (0 : ℝ) < 1 / 6 by norm_num)
+    linarith only [hlog]
+  have hlog3 : Real.log J ^ 3 ≤ 216 * (J : ℝ) ^ (1 / 2 : ℝ) := by
+    calc
+      Real.log J ^ 3 ≤ (6 * (J : ℝ) ^ (1 / 6 : ℝ)) ^ 3 :=
+        pow_le_pow_left₀ (Real.log_nonneg hJ1) hlJ 3
+      _ = 216 * ((J : ℝ) ^ (1 / 6 : ℝ)) ^ 3 := by ring
+      _ = 216 * (J : ℝ) ^ (1 / 2 : ℝ) := by
+        rw [← Real.rpow_natCast, ← Real.rpow_mul hJ0.le]
+        norm_num
+  have hdiv : Real.log J ^ 3 / (J : ℝ) ^ 2 ≤ 216 * (J : ℝ) ^ (-(3 / 2) : ℝ) := by
+    rw [div_le_iff₀ (pow_pos hJ0 2), mul_assoc, ← Real.rpow_natCast (J : ℝ) 2,
+      ← Real.rpow_add hJ0]
+    refine hlog3.trans (le_of_eq ?_)
+    norm_num
+  have htJ : t / K ≤ (J : ℝ) := by
+    rw [div_le_iff₀ hK0, mul_comm]
+    exact hKJ
+  refine hdiv.trans ?_
+  rw [mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
+  calc
+    (J : ℝ) ^ (-(3 / 2) : ℝ) ≤ (t / K) ^ (-(3 / 2) : ℝ) :=
+      Real.rpow_le_rpow_of_nonpos (div_pos ht hK0) htJ (by norm_num)
+    _ = K ^ (3 / 2 : ℝ) * t ^ (-(3 / 2) : ℝ) := by
+      rw [Real.div_rpow ht.le hK0.le, Real.rpow_neg hK0.le, div_inv_eq_mul, mul_comm]
+
+private theorem propD_weighted_bound {C C' d r s y : ℝ}
+    (hC' : 0 ≤ C') (hC : C' ≤ C) (hd : 0 ≤ d) (hr : 0 ≤ r) (hrs : r ≤ s)
+    (hmain : C * (1 + s) * d ≤ y) : C' * (1 + r) * d ≤ y := by
+  have hscale : 1 + r ≤ 1 + s := add_le_add le_rfl hrs
+  have hweighted := mul_le_mul hC hscale (add_nonneg zero_le_one hr) (hC'.trans hC)
+  exact (mul_le_mul_of_nonneg_right hweighted hd).trans hmain
+
+private theorem propD_family_error_le {Cf e y edge : ℝ}
+    (hCf : 0 < Cf) (he : 0 < e) (hy0 : 0 ≤ y)
+    (hy : y ≤ (e / (2 * Cf)) ^ (4 / 3 : ℝ)) (hedge : edge ≤ e / (2 * Cf)) :
+    Cf * (y ^ (3 / 4 : ℝ) + edge) ≤ e := by
+  have hquot : 0 < e / (2 * Cf) := div_pos he (mul_pos (by norm_num) hCf)
+  have hpow : y ^ (3 / 4 : ℝ) ≤ ((e / (2 * Cf)) ^ (4 / 3 : ℝ)) ^ (3 / 4 : ℝ) :=
+    Real.rpow_le_rpow hy0 hy (by norm_num)
+  rw [← Real.rpow_mul hquot.le] at hpow
+  norm_num at hpow
+  have hhalf : Cf * (e / (2 * Cf)) = e / 2 := by field_simp
+  calc
+    Cf * (y ^ (3 / 4 : ℝ) + edge) ≤ Cf * (e / (2 * Cf)) + Cf * (e / (2 * Cf)) := by
+      rw [mul_add]
+      exact add_le_add (mul_le_mul_of_nonneg_left hpow hCf.le)
+        (mul_le_mul_of_nonneg_left hedge hCf.le)
+    _ = e := by rw [hhalf]; ring
+
 /-- **Proposition D.** -/
 theorem PropD (η : ℝ) (hη : 0 < η) (C3 : ℕ) (e : ℝ) (he : 0 < e) : ∃ N0 : ℝ, ∀ W : Win, W.Adm η N0 →
     (W.mu (Es 2) ≤ e ∧ W.mu (Es 3) ≤ e ∧ W.mu (Es 9) ≤ e ∧
@@ -258,48 +347,18 @@ theorem PropD (η : ℝ) (hη : 0 < η) (C3 : ℕ) (e : ℝ) (he : 0 < e) : ∃ 
   obtain ⟨C25, hC25, N5, h25⟩ := L25 K η hη
   obtain ⟨Cf, hCf, N6, hfam⟩ := famRigid η hη
   -- the target smallness `y`
-  set y : ℝ := min (min 1 e) ((e / (2 * Cf)) ^ (4 / 3 : ℝ)) with hy
+  set y : ℝ := min (min 1 e) ((e / (2 * Cf)) ^ (4 / 3 : ℝ))
   have hy0 : 0 < y := by positivity
   have hy1 : y ≤ 1 := (min_le_left _ _).trans (min_le_left _ _)
   have hye : y ≤ e := (min_le_left _ _).trans (min_le_right _ _)
-  have hyf : Cf * y ^ (3 / 4 : ℝ) ≤ e / 2 := by
-    have e1 : y ^ (3 / 4 : ℝ) ≤ ((e / (2 * Cf)) ^ (4 / 3 : ℝ)) ^ (3 / 4 : ℝ) :=
-      Real.rpow_le_rpow hy0.le (min_le_right _ _) (by norm_num)
-    rw [← Real.rpow_mul (by positivity)] at e1
-    norm_num at e1
-    calc Cf * y ^ (3 / 4 : ℝ) ≤ Cf * (e / (2 * Cf)) := by gcongr
-      _ = e / 2 := by field_simp
   set Cm : ℝ := (C20 + C21 + C24) * C25 with hCm
-  have hCm0 : 0 < Cm := by positivity
   set c : ℝ := 216 * K ^ (3 / 2 : ℝ) with hc
   -- everything that has to hold for large `lo`
   have hll : Tendsto (fun lo : ℝ => Real.log (Real.log lo)) atTop atTop :=
     Real.tendsto_log_atTop.comp Real.tendsto_log_atTop
-  have ev1 := hll.eventually ((rate_tendsto Cm (C3 + 2) c).eventually (gt_mem_nhds hy0))
-  have ev2 : ∀ᶠ lo : ℝ in atTop, 54 * (K * Real.log (Real.log lo)) ^ 6 ≤ lo ^ (0.01 : ℝ) := by
-    have h := isLittleO_log_rpow_rpow_atTop (6 : ℝ) (show (0 : ℝ) < 0.01 by norm_num)
-    have h' := h.bound (show 0 < 1 / (54 * K ^ 6) by positivity)
-    filter_upwards [h', eventually_ge_atTop (Real.exp 1), hll.eventually_ge_atTop 0] with lo h1 h2 h3
-    have hlo : 0 < lo := (Real.exp_pos 1).trans_le h2
-    have hl : 1 ≤ Real.log lo := by rwa [Real.le_log_iff_exp_le hlo]
-    have hl2 : Real.log (Real.log lo) ≤ Real.log lo := Real.log_le_self (by linarith)
-    rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity),
-      show (6 : ℝ) = ((6 : ℕ) : ℝ) by norm_num, Real.rpow_natCast] at h1
-    calc 54 * (K * Real.log (Real.log lo)) ^ 6 ≤ 54 * (K * Real.log lo) ^ 6 := by gcongr
-      _ = 54 * K ^ 6 * Real.log lo ^ 6 := by ring
-      _ ≤ 54 * K ^ 6 * (1 / (54 * K ^ 6) * lo ^ (0.01 : ℝ)) := by gcongr
-      _ = lo ^ (0.01 : ℝ) := by field_simp
-  have ev3 : ∀ᶠ lo : ℝ in atTop, Real.log lo ^ C3 ≤ lo ^ (0.01 : ℝ) ∧ Real.log lo ^ 2 ≤ lo ^ (0.01 : ℝ) := by
-    have h := isLittleO_log_rpow_rpow_atTop (C3 : ℝ) (show (0 : ℝ) < 0.01 by norm_num)
-    have g := isLittleO_log_rpow_rpow_atTop (2 : ℝ) (show (0 : ℝ) < 0.01 by norm_num)
-    filter_upwards [h.bound one_pos, g.bound one_pos, eventually_ge_atTop 1] with lo h1 h2 h3
-    have hl : 0 ≤ Real.log lo := Real.log_nonneg h3
-    have hlo : 0 ≤ lo := by linarith
-    rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity), one_mul,
-      Real.rpow_natCast] at h1
-    rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity), one_mul,
-      show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast] at h2
-    exact ⟨h1, h2⟩
+  have ev1 := hll.eventually ((rate_tendsto Cm ((C3 : ℝ) + 2) c).eventually (gt_mem_nhds hy0))
+  have ev2 := propD_eventually_rigidity_range K hK1
+  have ev3 := (propD_eventually_log_pow C3).and (propD_eventually_log_pow 2)
   have ev4 := Real.tendsto_log_atTop.eventually_ge_atTop (100 : ℝ)
   have ev5 := hll.eventually_ge_atTop (1 : ℝ)
   have ev6 := Real.tendsto_log_atTop.eventually
@@ -310,102 +369,92 @@ theorem PropD (η : ℝ) (hη : 0 < η) (C3 : ℕ) (e : ℝ) (he : 0 < e) : ∃ 
   refine ⟨max Nv (max N1 (max N2 (max N3 (max N4 (max N5 N6))))), fun W hW => ?_⟩
   have m0 : Nv ≤ W.lo := (le_max_left _ _).trans hW.le_lo
   obtain ⟨⟨⟨a1, a2⟩, ⟨a3, a3'⟩, a4⟩, a5, a6⟩ := hNv W.lo m0
-  have hW1 : W.Adm η N1 := hW.mono (by simp)
-  have hW2 : W.Adm η N2 := hW.mono (by simp)
-  have hW3 : W.Adm η N3 := hW.mono (by simp)
-  have hW4 : W.Adm η N4 := hW.mono (by simp)
-  have hW5 : W.Adm η N5 := hW.mono (by simp)
-  have hW6 : W.Adm η N6 := hW.mono (by simp)
+  have hW123456 : W.Adm η (max N1 (max N2 (max N3 (max N4 (max N5 N6))))) :=
+    hW.mono (le_max_right _ _)
+  have hW23456 : W.Adm η (max N2 (max N3 (max N4 (max N5 N6)))) :=
+    hW123456.mono (le_max_right _ _)
+  have hW3456 : W.Adm η (max N3 (max N4 (max N5 N6))) := hW23456.mono (le_max_right _ _)
+  have hW456 : W.Adm η (max N4 (max N5 N6)) := hW3456.mono (le_max_right _ _)
+  have hW56 : W.Adm η (max N5 N6) := hW456.mono (le_max_right _ _)
+  have hW1 : W.Adm η N1 := hW123456.mono (le_max_left _ _)
+  have hW2 : W.Adm η N2 := hW23456.mono (le_max_left _ _)
+  have hW3 : W.Adm η N3 := hW3456.mono (le_max_left _ _)
+  have hW4 : W.Adm η N4 := hW456.mono (le_max_left _ _)
+  have hW5 : W.Adm η N5 := hW56.mono (le_max_left _ _)
+  have hW6 : W.Adm η N6 := hW56.mono (le_max_right _ _)
   obtain ⟨J, T, hJ3, hJK, hKJ, hR⟩ := hrig W hW1
   set t := Real.log (Real.log W.lo) with ht
-  have ht0 : 0 < t := by linarith
-  have hJ0 : (0 : ℝ) < J := by positivity
-  obtain ⟨x, hS, hd⟩ := h25 W J T hW5 hJ3 hJK (le_trans (by gcongr) a2) hR
+  have ht0 : 0 < t := zero_lt_one.trans_le a5
+  have hlo1 : 1 ≤ Real.log W.lo := hW.one_lt_log.le
+  have hJ6 : 54 * (J : ℝ) ^ 6 ≤ W.lo ^ (0.01 : ℝ) :=
+    (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (Nat.cast_nonneg J) hJK 6)
+      (by norm_num : (0 : ℝ) ≤ 54)).trans a2
+  obtain ⟨x, hS, hd⟩ := h25 W J T hW5 hJ3 hJK hJ6 hR
   have hdpos := hS.dp_pos
-  set d := dp W J x with hdd
-  -- bound for `d`
+  set d := dp W J x
+  -- bound for d
   have hedge : W.edge = Real.exp (-(1 / 3) * t) := by
     unfold Win.edge
-    rw [Real.rpow_def_of_pos (by linarith), ← ht, mul_comm]
+    rw [Real.rpow_def_of_pos (zero_lt_one.trans_le hlo1), ← ht, mul_comm]
   have hdt : d ≤ C25 * (c * t ^ (-(3 / 2) : ℝ) + Real.exp (-(1 / 3) * t)) := by
     refine hd.trans ?_
     rw [hedge]
-    gcongr
-    have hlJ : Real.log J ≤ 6 * (J : ℝ) ^ (1 / 6 : ℝ) := by
-      have := Real.log_le_rpow_div hJ0.le (show (0 : ℝ) < 1 / 6 by norm_num)
-      linarith [this]
-    have hlJ0 : 0 ≤ Real.log J := Real.log_nonneg (by
-      have : (3 : ℝ) ≤ J := by exact_mod_cast hJ3
-      linarith)
-    have e1 : Real.log J ^ 3 ≤ 216 * (J : ℝ) ^ (1 / 2 : ℝ) := by
-      calc Real.log J ^ 3 ≤ (6 * (J : ℝ) ^ (1 / 6 : ℝ)) ^ 3 := pow_le_pow_left₀ hlJ0 hlJ 3
-        _ = 216 * ((J : ℝ) ^ (1 / 6 : ℝ)) ^ 3 := by ring
-        _ = 216 * (J : ℝ) ^ (1 / 2 : ℝ) := by
-            rw [← Real.rpow_natCast, ← Real.rpow_mul hJ0.le]; norm_num
-    have e2 : Real.log J ^ 3 / (J : ℝ) ^ 2 ≤ 216 * (J : ℝ) ^ (-(3 / 2) : ℝ) := by
-      rw [div_le_iff₀ (by positivity), mul_assoc, ← Real.rpow_natCast (J : ℝ) 2, ← Real.rpow_add hJ0]
-      refine e1.trans (le_of_eq ?_)
-      norm_num
-    refine e2.trans ?_
-    rw [hc, mul_assoc]
-    gcongr
-    have e3 : t / K ≤ J := by rw [div_le_iff₀ (by linarith)]; linarith
-    calc (J : ℝ) ^ (-(3 / 2) : ℝ) ≤ (t / K) ^ (-(3 / 2) : ℝ) :=
-          Real.rpow_le_rpow_of_nonpos (by positivity) e3 (by norm_num)
-      _ = K ^ (3 / 2 : ℝ) * t ^ (-(3 / 2) : ℝ) := by
-          rw [Real.div_rpow ht0.le (by linarith), Real.rpow_neg (by linarith : (0:ℝ) ≤ K)]
-          field_simp
-  have hC3 : (0 : ℝ) ≤ C3 := Nat.cast_nonneg _
-  have hmain : (C20 + C21 + C24) * (1 + (C3 + 2) * t) * d ≤ y := by
-    refine le_trans ?_ a1.le
-    rw [hCm]
-    calc (C20 + C21 + C24) * (1 + (C3 + 2) * t) * d
-        ≤ (C20 + C21 + C24) * (1 + (C3 + 2) * t) *
-          (C25 * (c * t ^ (-(3 / 2) : ℝ) + Real.exp (-(1 / 3) * t))) := by gcongr
-      _ = _ := by ring
+    have hratio : Real.log J ^ 3 / (J : ℝ) ^ 2 ≤ c * t ^ (-(3 / 2) : ℝ) := by
+      rw [hc]
+      exact propD_log_div_bound hK1 ht0 hJ3 hKJ
+    exact mul_le_mul_of_nonneg_left (add_le_add hratio le_rfl) hC25.le
+  have hscale : 0 ≤ ((C3 : ℝ) + 2) * t :=
+    mul_nonneg (add_nonneg (Nat.cast_nonneg C3) (by norm_num)) ht0.le
+  have hCsum : 0 ≤ C20 + C21 + C24 := add_nonneg (add_nonneg hC20.le hC21.le) hC24.le
+  have hmain : (C20 + C21 + C24) * (1 + ((C3 : ℝ) + 2) * t) * d ≤ y := by
+    calc
+      (C20 + C21 + C24) * (1 + ((C3 : ℝ) + 2) * t) * d
+          ≤ (C20 + C21 + C24) * (1 + ((C3 : ℝ) + 2) * t) *
+              (C25 * (c * t ^ (-(3 / 2) : ℝ) + Real.exp (-(1 / 3) * t))) :=
+            mul_le_mul_of_nonneg_left hdt (mul_nonneg hCsum (add_nonneg zero_le_one hscale))
+      _ = Cm * (1 + ((C3 : ℝ) + 2) * t) * (c * t ^ (-(3 / 2) : ℝ) + Real.exp (-(1 / 3) * t)) := by
+          rw [hCm]
+          ac_rfl
+      _ ≤ y := a1.le
   have hfac : ∀ c' : ℝ, 0 ≤ c' → c' ≤ C20 + C21 + C24 → c' * d ≤ y := fun c' h0 h1 => by
-    refine le_trans ?_ hmain
-    refine mul_le_mul_of_nonneg_right ?_ hdpos.le
-    have : 1 ≤ 1 + (C3 + 2) * t := by
-      have : 0 ≤ (C3 + 2) * t := by positivity
-      linarith
-    nlinarith
+    simpa only [add_zero, mul_one] using propD_weighted_bound h0 h1 hdpos.le le_rfl hscale hmain
   have hS' : ∀ N', W.Adm η N' → Setup K η N' W J T x := fun N' h =>
     ⟨h, hS.three_le, hS.J_le, hS.rig, hS.x_nonneg, hS.bound⟩
-  have hlo1 : 1 ≤ Real.log W.lo := hW.one_lt_log.le
   have hDm : ∀ m : ℕ, m ≤ C3 + 2 → Real.log W.lo ^ m ≤ W.lo ^ (0.01 : ℝ) → ∀ h : ℕ, 1 ≤ h →
       (h : ℝ) ≤ Real.log W.lo ^ m → W.D h ≤ y := by
     intro m hm hm' h hh hle
     refine (h24 W J T x (hS' N4 hW4) h hh (hle.trans hm')).trans ?_
-    refine le_trans ?_ hmain
-    have hh0 : (0 : ℝ) < h := by exact_mod_cast hh
-    have hl : Real.log h ≤ (C3 + 2) * t := by
-      have e1 := Real.log_le_log hh0 hle
-      rw [Real.log_pow, ← ht] at e1
-      refine e1.trans ?_
-      gcongr
-      exact_mod_cast hm
-    have hl0 : 0 ≤ Real.log h := Real.log_nonneg (by exact_mod_cast hh)
-    refine mul_le_mul_of_nonneg_right ?_ hdpos.le
-    have : C24 ≤ C20 + C21 + C24 := by linarith
-    gcongr
+    have hh1 : (1 : ℝ) ≤ h := by exact_mod_cast hh
+    have hl : Real.log h ≤ ((C3 : ℝ) + 2) * t := by
+      have hlog := Real.log_le_log (zero_lt_one.trans_le hh1) hle
+      rw [Real.log_pow, ← ht] at hlog
+      have hmR : (m : ℝ) ≤ (C3 : ℝ) + 2 := by exact_mod_cast hm
+      exact hlog.trans (mul_le_mul_of_nonneg_right hmR ht0.le)
+    have hC24sum : C24 ≤ C20 + C21 + C24 := by linarith only [hC20, hC21]
+    exact propD_weighted_bound hC24.le hC24sum hdpos.le (Real.log_nonneg hh1) hl hmain
   have h21' := h21 W J T x (hS' N3 hW3)
   have hE : ∀ s : ℕ, s = 2 ∨ s = 3 ∨ s = 9 → W.mu (Es s) ≤ y := fun s hs =>
-    (h20 W J T x (hS' N2 hW2) s hs).trans (hfac C20 hC20.le (by linarith))
+    (h20 W J T x (hS' N2 hW2) s hs).trans (hfac C20 hC20.le (by linarith only [hC21, hC24]))
   have hG : ∀ S : Set ℕ, W.mu S ≤ C21 * dp W J x → W.mu S ≤ y := fun S h =>
-    h.trans (hfac C21 hC21.le (by linarith))
-  refine ⟨⟨(hE 2 (by simp)).trans hye, (hE 3 (by simp)).trans hye, (hE 9 (by simp)).trans hye,
-    (hG _ h21'.1).trans hye, (hG _ h21'.2.1).trans hye, (hG _ h21'.2.2).trans hye⟩,
-    fun h hh hle => (hDm C3 (by omega) a3 h hh hle).trans hye, fun z S hz hfamS hSA hzs => ?_⟩
+    h.trans (hfac C21 hC21.le (by linarith only [hC20, hC24]))
+  have hE2 := hE 2 (Or.inl rfl)
+  have hE3 := hE 3 (Or.inr (Or.inl rfl))
+  have hE9 := hE 9 (Or.inr (Or.inr rfl))
+  have hG1 := hG G1 h21'.1
+  have hG2 := hG G2 h21'.2.1
+  have hG3 := hG G3 h21'.2.2
+  have hC3le : C3 ≤ C3 + 2 := Nat.le_add_right C3 2
+  refine ⟨⟨hE2.trans hye, hE3.trans hye, hE9.trans hye, hG1.trans hye, hG2.trans hye, hG3.trans hye⟩,
+    fun h hh hle => (hDm C3 hC3le a3 h hh hle).trans hye, fun z S hz hfamS hSA hzs => ?_⟩
+  have h100log : 100 * Real.log W.lo ≤ Real.log W.lo ^ 2 := by
+    rw [pow_two]
+    exact mul_le_mul_of_nonneg_right a4 (zero_le_one.trans hlo1)
+  have h2le : 2 ≤ C3 + 2 := by
+    simpa only [Nat.zero_add] using (Nat.add_le_add_right (Nat.zero_le C3) 2)
   have h100 : ∀ h : ℕ, 1 ≤ h → (h : ℝ) ≤ 100 * Real.log W.lo → W.D h ≤ y := fun h hh hle =>
-    hDm 2 (by omega) a3' h hh (hle.trans (by nlinarith))
-  have := hfam W hW6 y hy0.le hy1 (hE 3 (by simp)) (hE 9 (by simp)) (hG _ h21'.1) (hG _ h21'.2.2)
-    h100 z S hz hfamS hSA hzs
-  refine this.trans ?_
+    hDm 2 h2le a3' h hh (hle.trans h100log)
+  have hbad := hfam W hW6 y hy0.le hy1 hE3 hE9 hG1 hG3 h100 z S hz hfamS hSA hzs
   have a6' : W.edge < e / (2 * Cf) := a6
-  have : Cf * W.edge ≤ e / 2 := by
-    calc Cf * W.edge ≤ Cf * (e / (2 * Cf)) := by gcongr
-      _ = e / 2 := by field_simp
-  linarith
+  exact hbad.trans (propD_family_error_le hCf he hy0.le (min_le_right _ _) a6'.le)
 
 end E424
