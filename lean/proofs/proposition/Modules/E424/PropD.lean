@@ -254,7 +254,7 @@ private theorem propD_eventually_rigidity_range (K : ℝ) (hK : 1 ≤ K) :
   have hlo : 0 < lo := (Real.exp_pos 1).trans_le h2
   have hl : 1 ≤ Real.log lo := by rwa [Real.le_log_iff_exp_le hlo]
   have hl0 : 0 ≤ Real.log lo := zero_le_one.trans hl
-  have hl2 : Real.log (Real.log lo) ≤ Real.log lo := Real.log_le_self (zero_lt_one.trans_le hl)
+  have hl2 : Real.log (Real.log lo) ≤ Real.log lo := Real.log_le_self hl0
   rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity),
     show (6 : ℝ) = ((6 : ℕ) : ℝ) by norm_num, Real.rpow_natCast] at h1
   calc
