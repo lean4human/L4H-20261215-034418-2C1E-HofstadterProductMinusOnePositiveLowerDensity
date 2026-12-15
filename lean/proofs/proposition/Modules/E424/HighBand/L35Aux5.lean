@@ -164,7 +164,7 @@ private theorem quarterOfFourierBound {interval whole error bound mass : ℝ}
   have hfourier : 4 * whole ≤ 2 * Real.pi * whole :=
     mul_le_mul_of_nonneg_right hpi hwhole
   have hsum : 4 * interval ≤ bound + mass :=
-    hscale.trans (hfourier.trans (hweight.trans (add_le_add_right herror mass)))
+    hscale.trans (hfourier.trans (hweight.trans (add_le_add_left herror mass)))
   linarith only [hsum]
 
 private theorem smoothingBandIntegral {K : ℝ} (hK : 0 < K)
@@ -216,7 +216,7 @@ private theorem smoothingBandIntegral {K : ℝ} (hK : 0 < K)
   have hd' : (N ^ (0.58 : ℝ) / Q) ^ 2 ≤ d ^ 2 :=
     pow_le_pow_left₀ (div_nonneg (Real.rpow_nonneg hN0.le _) hQ0.le) ((div_le_iff₀ hQ0).mpr hdk) 2
   have herror : K * ((N ^ (0.58 : ℝ) / Q) ^ 2 + (T / H) ^ 4) ≤ K * (d ^ 2 + (T / H) ^ 4) :=
-    mul_le_mul_of_nonneg_left (add_le_add_right hd' _) hK.le
+    mul_le_mul_of_nonneg_left (add_le_add_left hd' ((T / H) ^ 4)) hK.le
   exact quarterOfFourierBound hinterval (integral_nonneg fun x => sq_nonneg (difference x)) hweight herror
 
 /-- The bound with explicit parameters. -/

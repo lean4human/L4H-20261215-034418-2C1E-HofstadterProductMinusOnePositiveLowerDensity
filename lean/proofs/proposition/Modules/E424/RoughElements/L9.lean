@@ -286,7 +286,10 @@ private theorem sieveSurvivorsCardLe {P Pc K0 k Q ρ : ℕ} {o : ℕ → ℕ} {�
     obtain ⟨hxm, hxX⟩ := sieveInputBounds hQ hcQ hx hQZ hQle hlo hhi
     have hsize := sieveOutputBounds (P := P) ho hx hα hX hxm hxX
     have hres := hmod (Q * p.1 - p.2) hx
-    rw [mem_rough9 ha hb, ← hzX]
+    change sfun P k o (Q * p.1 - p.2) ∈
+      (rough9 (min 1 (10 * (6 : ℝ) ^ k * α)) (84 * (6 : ℝ) ^ k) X ρ : Set ℕ)
+    refine Finset.mem_coe.mpr ((mem_rough9 ha hb).mpr ?_)
+    rw [← hzX]
     exact ⟨hsize, hAk _ hxA hx14, hres.1, sieveOutputRough hdivP hPc hz hres.2 hcop⟩
   · rintro ⟨w1, c1⟩ hp1 ⟨w2, c2⟩ hp2 heq
     have hp1' := (Finset.mem_filter.mp hp1).1
