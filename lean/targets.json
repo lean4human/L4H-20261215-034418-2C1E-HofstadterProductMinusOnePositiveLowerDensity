@@ -12,18 +12,6 @@
   "targets": {
     "proposition": {
       "kind": "open-question",
-      "state": "preparing",
-      "target_digest": "92ca7d1a6fadd6d6a4ee3815ae9cbecf53e8e7b9040ab2eac777a0a7ab92d3f7",
-      "source": {
-        "revision": "2b31e62fe28f185ae8749115fcc718e4063b5760",
-        "path": "README.md",
-        "sha256": "b4f3ddce09a7de9d4165a537bfdd708652d720eb5a3e66b5eeef2b9f2ac7b766",
-        "authors": [
-          "Douglas Hofstadter"
-        ],
-        "locator": "Paul Erdős, Problems and results on combinatorial number theory III, 1977, printed p. 71, PDF p. 29. The question begins “Another of his problems”.",
-        "prior_credit": "Douglas Hofstadter posed the question and Paul Erdős recorded it in 1977. Samuel Korsky’s 2026 Theorem 1 proves the positive lower bound. The fixed lower-density Lean file credits ChatGPT 5.6 Pro and Samuel Korsky for the informal work and Codex and Boris Alexeev for the formalization. The later Palomar entry credits Dominik Opwis for the natural-density result. Formal Conjectures also credits Claude for the linked formal proof."
-      },
       "reading": {
         "en": {
           "statement": "Begin with the integers $2$ and $3$. At each round, keep all previously obtained values and adjoin $ab-1$ for every pair of distinct values $a,b$ already obtained. Let $A$ be the set of all values obtained in any round. Does $A$ have positive lower asymptotic density? Equivalently, is there a real constant $c>0$ such that\n$$\n\\lvert A\\cap\\{1,\\ldots,N\\}\\rvert\\ge cN\n$$\nfor every sufficiently large positive integer $N$?",
@@ -35,7 +23,43 @@
           "title": "霍夫施塔特乘积减一数列的正下密度",
           "value": "这个问题研究从两个整数反复作乘法和减法得到的集合，是否在每个充分长的初始区间内都占固定的正比例。形式化明确了互异因子的条件及统一的计数下界，使原来的密度问题可以精确验证。"
         }
-      }
+      },
+      "review": {
+        "boundary_cases": "第零轮是 {2,3}，自然数减法永远处于普通减法的范围。充分大允许提高阈值跳过 N=0。与上游半开区间的计数至多相差一项。",
+        "correspondence": {
+          "conclusion": "冻结稿第 5–9、35–38 行要求存在正实常数 c，使所有充分大的正整数 N 满足该统一计数下界。Target.lean 第 12–16 行逐项对应。",
+          "correspondence": "有限轮并集与最小闭包的两向等价来自轮数归纳与生成树归纳。除以正的 N 后，最终统一下界与下极限为正互推。",
+          "definitions": "冻结稿第 5、17、35、42 行给出固定种子、互异成员规则及轮次并集。Target.lean 第 3–10 行分别定义新成员、有限轮和总生成集。",
+          "hypotheses": "两数均须是已生成成员且数值互异，种子是 2、3，阈值与下界常数均在结论中量化。",
+          "reviewer": "site-review-4c0MvjiReI_lcXWnp2p3GZb-PVqx1giBQhJvy-JsR4U",
+          "scope": "1977 年的正下密度读法构成本次目标。1980 年第 84 页第三小项作为历史异文记录。上游 2/3 的极限用于说明如何推出整个冻结目标。",
+          "source_statement": "Er77c 印本第 71 页，PDF 第 29 页，以“Another of his problems”起首的段落问由 2、3 按互异乘积减一生成的数列是否有正密度。Erdős Problems #424 对正下密度读法有明文说明。"
+        },
+        "dependencies": "依据 Er77c 印页、#424 索引、arXiv:2608.07910v1、plby 8822f7ddef30fadbd92e1c6ab4ed897af356af5e 与 Palomar 880d923260c4553da6747f3893b42eddc36323b5。审查覆盖固定文本、声明范围、目标摘要和 KaTeX 渲染。Lean elaboration、内核和本站 CI 由正式回执另行确认。",
+        "domains": "生成集合及轮数、计数上界均取自然数。c 与乘积后的计数比较取实数，说明中的 N 取充分大的正整数。",
+        "evidence": {
+          "audit_sha256": "32934c3538b6a2baf26f6b288bc01dd0dc0abfd38f8f6ff8567aaf49a1a3699b",
+          "owner_pull_request": 1,
+          "proposal_sha256": "440daebb882ab66bd65682283310f7fd716e20c46dbfe5850d19d76de53829dd"
+        },
+        "nonvacuity": "2 与 3 生成 5，后续出现 9 和 14。c 必须严格为正且同一个 c 适用于整个尾段。",
+        "preparer": "site-publication-2b31e62fe28f185ae8749115fcc718e4063b5760",
+        "reviewer": "site-review-4c0MvjiReI_lcXWnp2p3GZb-PVqx1giBQhJvy-JsR4U",
+        "source_sha256": "b4f3ddce09a7de9d4165a537bfdd708652d720eb5a3e66b5eeef2b9f2ac7b766",
+        "target_digest": "92ca7d1a6fadd6d6a4ee3815ae9cbecf53e8e7b9040ab2eac777a0a7ab92d3f7"
+      },
+      "source": {
+        "authors": [
+          "Douglas Hofstadter"
+        ],
+        "locator": "Paul Erdős, Problems and results on combinatorial number theory III, 1977, printed p. 71, PDF p. 29. The question begins “Another of his problems”.",
+        "path": "README.md",
+        "prior_credit": "Douglas Hofstadter posed the question and Paul Erdős recorded it in 1977. Samuel Korsky’s 2026 Theorem 1 proves the positive lower bound. The fixed lower-density Lean file credits ChatGPT 5.6 Pro and Samuel Korsky for the informal work and Codex and Boris Alexeev for the formalization. The later Palomar entry credits Dominik Opwis for the natural-density result. Formal Conjectures also credits Claude for the linked formal proof.",
+        "revision": "2b31e62fe28f185ae8749115fcc718e4063b5760",
+        "sha256": "b4f3ddce09a7de9d4165a537bfdd708652d720eb5a3e66b5eeef2b9f2ac7b766"
+      },
+      "state": "ready",
+      "target_digest": "92ca7d1a6fadd6d6a4ee3815ae9cbecf53e8e7b9040ab2eac777a0a7ab92d3f7"
     }
   }
 }
