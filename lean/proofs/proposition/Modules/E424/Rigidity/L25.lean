@@ -97,7 +97,7 @@ private theorem l25_holder_term {K j y e B D : ℝ}
   let R : ℝ := j ^ (-(1 / 2) : ℝ)
   have hY : 0 ≤ Y := Real.rpow_nonneg hy _
   have hy34 : (y + e) ^ (3 / 4 : ℝ) ≤ Y + D :=
-    (rpow34_add hy he).trans (add_le_add_left heD Y)
+    (rpow34_add hy he).trans (add_le_add (le_refl Y) heD)
   have hR : R ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos hj (by norm_num)
   have hjR : j ^ (1 / 2 : ℝ) = R * j := by
     change j ^ (1 / 2 : ℝ) = j ^ (-(1 / 2) : ℝ) * j
@@ -110,7 +110,7 @@ private theorem l25_holder_term {K j y e B D : ℝ}
     _ = 2 * (K + 1) * (R * Y + R * D) * j := by rw [hjR]; ring
     _ ≤ 2 * (K + 1) * (R * Y + D) * j :=
       mul_le_mul_of_nonneg_right
-        (mul_le_mul_of_nonneg_left (add_le_add_left (mul_le_of_le_one_left hD hR) (R * Y))
+        (mul_le_mul_of_nonneg_left (add_le_add (le_refl (R * Y)) (mul_le_of_le_one_left hD hR))
           (mul_nonneg (by norm_num) (zero_le_one.trans hK1))) hj0.le
 
 private theorem l25_second_moment_term {K j l q e D : ℝ}
