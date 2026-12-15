@@ -21,6 +21,106 @@ open Finset MeasureTheory
 
 namespace E424
 
+/-- Bound the reciprocal mass of one cell using the short-interval estimate. -/
+private theorem cell_mass_le {Y C logStart lam : ℝ} {S G : Finset ℕ} (cell : ℕ → ℕ)
+    (hC : 0 < C) (hYpos : 0 < Y) (hYe : Y = Real.exp logStart) (hlogY0 : 0 < Real.log Y)
+    (hlam0 : 0 < lam) (hlam16 : lam ≤ 1 / 16) (hzlam : Y ^ (1 / 100 : ℝ) ≤ Y * lam)
+    (hshort : ∀ x l : ℝ, 0 < x → Y ^ (1 / 100 : ℝ) ≤ x * l →
+      ∑ s ∈ S with x < (s : ℕ) ∧ (s : ℝ) ≤ x * (1 + l), 1 / (s : ℝ) ≤
+        C * l / Real.log (Y ^ (1 / 100 : ℝ)))
+    (hGS : G ⊆ S) (hspos : ∀ s ∈ S, 0 < (s : ℝ))
+    (hκ : ∀ s ∈ S, ∀ k : ℕ, cell s = k →
+      (k : ℝ) * lam ≤ Real.log (s : ℝ) - logStart ∧ Real.log (s : ℝ) - logStart < (k + 1) * lam) :
+    ∀ k : ℕ, ∑ s ∈ G.filter (fun s => cell s = k), 1 / (s : ℝ) ≤
+      400 * C * lam / Real.log Y := by
+  intro k
+  obtain ⟨e1, e2, e3⟩ := exp_facts hlam0.le (hlam16.trans (by norm_num))
+  obtain ⟨l, hl⟩ : ∃ l, l = Real.exp (2 * lam) - 1 := ⟨_, rfl⟩
+  rw [← hl] at e1 e2
+  obtain ⟨x, hx⟩ : ∃ x, x = Real.exp (logStart + k * lam - lam) := ⟨_, rfl⟩
+  have hx0 : 0 < x := hx ▸ Real.exp_pos _
+  have hxY : Y / 2 ≤ x := by
+    have hxe : x = Y * Real.exp (k * lam - lam) := by
+      rw [hx, hYe, ← Real.exp_add]
+      congr 1
+      ring
+    have hexp : (1 / 2 : ℝ) ≤ Real.exp (k * lam - lam) := by
+      refine e3.trans (Real.exp_le_exp.2 ?_)
+      have hk0 : 0 ≤ (k : ℝ) * lam := by positivity
+      linarith only [hk0]
+    rw [hxe]
+    calc
+      Y / 2 = Y * (1 / 2) := by ring
+      _ ≤ Y * Real.exp (k * lam - lam) := mul_le_mul_of_nonneg_left hexp hYpos.le
+  have hzl : Y ^ (1 / 100 : ℝ) ≤ x * l := by
+    calc
+      _ ≤ Y * lam := hzlam
+      _ = Y / 2 * (2 * lam) := by ring
+      _ ≤ x * l := mul_le_mul hxY e1 (by positivity) hx0.le
+  have hsub : (G.filter fun s => cell s = k) ⊆
+      S.filter fun s : ℕ => x < (s : ℕ) ∧ (s : ℝ) ≤ x * (1 + l) := by
+    intro s hs
+    obtain ⟨hsG, hsk⟩ := Finset.mem_filter.1 hs
+    have hsS := hGS hsG
+    obtain ⟨h1, h2⟩ := hκ s hsS k hsk
+    have hs0 := hspos s hsS
+    refine Finset.mem_filter.2 ⟨hsS, ?_, ?_⟩
+    · rw [hx, ← Real.exp_log hs0]
+      exact Real.exp_lt_exp.2 (by linarith only [h1, hlam0])
+    · have hxUpper : x * (1 + l) = Real.exp (logStart + (k + 1) * lam) := by
+        rw [hx, hl, add_sub_cancel, ← Real.exp_add]
+        congr 1
+        ring
+      rw [hxUpper, ← Real.exp_log hs0]
+      exact Real.exp_le_exp.2 (by linarith only [h2])
+  have hlogz : Real.log (Y ^ (1 / 100 : ℝ)) = 1 / 100 * Real.log Y :=
+    Real.log_rpow hYpos _
+  calc
+    ∑ s ∈ G.filter (fun s => cell s = k), 1 / (s : ℝ)
+      ≤ ∑ s ∈ S with x < (s : ℕ) ∧ (s : ℝ) ≤ x * (1 + l), 1 / (s : ℝ) :=
+        Finset.sum_le_sum_of_subset_of_nonneg hsub (fun s _ _ => by positivity)
+    _ ≤ C * l / Real.log (Y ^ (1 / 100 : ℝ)) := hshort x l hx0 hzl
+    _ ≤ 400 * C * lam / Real.log Y := by
+        rw [hlogz, div_le_div_iff₀ (by positivity) hlogY0]
+        calc
+          C * l * Real.log Y ≤ C * (4 * lam) * Real.log Y :=
+            mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left e2 hC.le) hlogY0.le
+          _ = 400 * C * lam * (1 / 100 * Real.log Y) := by ring
+
+/-- Count the occupied cells and turn their total length into a volume bound. -/
+private theorem volume_lower_bound_of_cell_mass
+    {cS C τ length Y lam : ℝ} {S G : Finset ℕ} {U : Set ℝ} (cell : ℕ → ℕ)
+    (hC : 0 < C) (hlogY0 : 0 < Real.log Y) (hLt : length = τ * Real.log Y)
+    (hmass : cS * τ ≤ ms S) (hGhalf : ms S / 2 ≤ ms G)
+    (hcellmass : ∀ k : ℕ, ∑ s ∈ G.filter (fun s => cell s = k), 1 / (s : ℝ) ≤
+      400 * C * lam / Real.log Y)
+    (hvol : ((G.image cell).card : ℝ) * lam ≤ (volume U).toReal) :
+    cS / (800 * C) * length ≤ (volume U).toReal := by
+  let H := G.image cell
+  have hfib : ∑ k ∈ H, ∑ s ∈ G.filter (fun s => cell s = k), 1 / (s : ℝ) = ms G := by
+    unfold ms
+    exact Finset.sum_fiberwise_of_maps_to (fun s hs => Finset.mem_image_of_mem cell hs) _
+  have hGle : ms G ≤ H.card * (400 * C * lam / Real.log Y) := by
+    rw [← hfib]
+    calc
+      _ ≤ ∑ k ∈ H, 400 * C * lam / Real.log Y := Finset.sum_le_sum fun k _ => hcellmass k
+      _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
+  have hkey : cS * τ * Real.log Y ≤ 800 * C * (H.card * lam) := by
+    have hhalf : cS * τ / 2 ≤ ms G :=
+      (div_le_div_of_nonneg_right hmass (by norm_num)).trans hGhalf
+    have h := hhalf.trans hGle
+    rw [mul_div_assoc', le_div_iff₀ hlogY0] at h
+    calc
+      cS * τ * Real.log Y = (cS * τ / 2 * Real.log Y) * 2 := by ring
+      _ ≤ ((H.card : ℝ) * (400 * C * lam)) * 2 :=
+        mul_le_mul_of_nonneg_right h (by norm_num)
+      _ = 800 * C * (H.card * lam) := by ring
+  calc
+    cS / (800 * C) * length ≤ H.card * lam := by
+      rw [hLt, div_mul_eq_mul_div, div_le_iff₀ (mul_pos (by norm_num) hC)]
+      simpa only [mul_assoc, mul_left_comm, mul_comm] using hkey
+    _ ≤ _ := hvol
+
 /-- **Lemma 38**, `U` is compact and thick. `c1` depends on `cS` only. -/
 theorem L38 (cS : ℝ) (hc : 0 < cS) : ∃ c1 > 0, ∀ η τ v : ℝ, 0 < η → η ≤ 1 / 1000 → 0 < τ →
     τ ≤ 1 / 100 → τ ≤ η / 4 → 0 < v → v ≤ 1 / 4 → ∃ N0 : ℝ, ∀ W : Win, W.Adm η N0 →
@@ -94,8 +194,6 @@ theorem L38 (cS : ℝ) (hc : 0 < cS) : ∃ c1 > 0, ∀ η τ v : ℝ, 0 < η →
     calc (2 : ℝ) = ((2 : ℝ) ^ (100 : ℕ)) ^ (1 / 100 : ℝ) := by
           rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]; norm_num
       _ ≤ Y ^ (1 / 100 : ℝ) := Real.rpow_le_rpow (by positivity) hY1 (by norm_num)
-  have hlogz : Real.log (Y ^ (1 / 100 : ℝ)) = 1 / 100 * Real.log Y :=
-    Real.log_rpow hYpos _
   -- `S` is a family at `z = Y^(1/100)`
   have hfam : ∀ S : Finset ℕ, MacroFam cS τ Y ρ S → IsFam (Y ^ (1 / 100 : ℝ)) S := by
     intro S hS s hs
@@ -142,17 +240,21 @@ theorem L38 (cS : ℝ) (hc : 0 < cS) : ∃ c1 > 0, ∀ η τ v : ℝ, 0 < η →
   have hGhalf : ms S / 2 ≤ ms G := by
     linarith [mul_nonneg (sub_nonneg.2 hsv2) hmpos.le]
   -- the cells
+  have hspos : ∀ s ∈ S, 0 < (s : ℝ) := by
+    intro s hs
+    obtain ⟨-, -, hYs, -, -⟩ := hM.mem s hs
+    exact lt_of_lt_of_le hYpos hYs
   have hu : ∀ s ∈ S, ell W ≤ Real.log (s : ℝ) ∧ Real.log (s : ℝ) ≤ ell W + Lt W τ := by
     intro s hs
     obtain ⟨-, -, hYs, hsY, -⟩ := hM.mem s hs
-    have hs0 : 0 < (s : ℝ) := lt_of_lt_of_le hYpos hYs
     refine ⟨?_, ?_⟩
     · rw [← hlogY]; exact Real.log_le_log hYpos hYs
-    · have := Real.log_le_log hs0 hsY
+    · have := Real.log_le_log (hspos s hs) hsY
       rw [Real.log_rpow hYpos, hlogY] at this
       unfold Lt
       exact this.trans_eq (by ring)
-  have hκ : ∀ s ∈ S, ∀ k : ℕ, ⌊(Real.log (s : ℝ) - ell W) / lam⌋₊ = k →
+  let cell (s : ℕ) : ℕ := ⌊(Real.log (s : ℝ) - ell W) / lam⌋₊
+  have hκ : ∀ s ∈ S, ∀ k : ℕ, cell s = k →
       (k : ℝ) * lam ≤ Real.log (s : ℝ) - ell W ∧ Real.log (s : ℝ) - ell W < (k + 1) * lam := by
     intro s hs k hk
     have h0 : 0 ≤ (Real.log (s : ℝ) - ell W) / lam :=
@@ -161,50 +263,9 @@ theorem L38 (cS : ℝ) (hc : 0 < cS) : ∃ c1 > 0, ∀ η τ v : ℝ, 0 < η →
     rw [le_div_iff₀ hlam0] at h1
     rw [div_lt_iff₀ hlam0] at h2
     exact ⟨h1, h2⟩
-  have hcellmass : ∀ k : ℕ, ∑ s ∈ G.filter (fun s : ℕ => ⌊(Real.log (s : ℝ) - ell W) / lam⌋₊ = k), 1 / (s : ℝ)
-      ≤ 400 * C * lam / Real.log Y := by
-    intro k
-    obtain ⟨e1, e2, e3⟩ := exp_facts hlam0.le (by linarith)
-    obtain ⟨l, hl⟩ : ∃ l, l = Real.exp (2 * lam) - 1 := ⟨_, rfl⟩
-    rw [← hl] at e1 e2
-    obtain ⟨x, hx⟩ : ∃ x, x = Real.exp (ell W + k * lam - lam) := ⟨_, rfl⟩
-    have hx0 : 0 < x := hx ▸ Real.exp_pos _
-    have hxY : Y / 2 ≤ x := by
-      have h1 : x = Y * Real.exp (k * lam - lam) := by
-        rw [hx, hYe, ← Real.exp_add]; congr 1; ring
-      have h2 : (1 / 2 : ℝ) ≤ Real.exp (k * lam - lam) := by
-        refine le_trans e3 (Real.exp_le_exp.2 ?_)
-        have : 0 ≤ (k : ℝ) * lam := by positivity
-        linarith
-      rw [h1]; nlinarith
-    have hzl : Y ^ (1 / 100 : ℝ) ≤ x * l := by
-      have : Y / 2 * (2 * lam) ≤ x * l :=
-        mul_le_mul hxY (by linarith) (by positivity) hx0.le
-      linarith
-    have hmain := hS12 (Y ^ (1 / 100 : ℝ)) hz2 S (hfam S hM) x l hx0 hzl
-    have hsub : (G.filter fun s : ℕ => ⌊(Real.log (s : ℝ) - ell W) / lam⌋₊ = k) ⊆
-        S.filter fun s : ℕ => x < (s : ℕ) ∧ (s : ℝ) ≤ x * (1 + l) := by
-      intro s hs
-      obtain ⟨hsG, hsk⟩ := Finset.mem_filter.1 hs
-      have hsS := (Finset.mem_filter.1 hsG).1
-      obtain ⟨h1, h2⟩ := hκ s hsS k hsk
-      have hs0 : 0 < (s : ℝ) := by
-        obtain ⟨-, -, hYs, -⟩ := hM.mem s hsS
-        exact lt_of_lt_of_le hYpos hYs
-      refine Finset.mem_filter.2 ⟨hsS, ?_, ?_⟩
-      · rw [hx, ← Real.exp_log hs0]
-        exact Real.exp_lt_exp.2 (by linarith)
-      · have : x * (1 + l) = Real.exp (ell W + (k + 1) * lam) := by
-          rw [hx, hl, add_sub_cancel, ← Real.exp_add]; congr 1; ring
-        rw [this, ← Real.exp_log hs0]
-        exact Real.exp_le_exp.2 (by linarith)
-    calc ∑ s ∈ G.filter (fun s : ℕ => ⌊(Real.log (s : ℝ) - ell W) / lam⌋₊ = k), 1 / (s : ℝ)
-        ≤ ∑ s ∈ S with x < (s : ℕ) ∧ (s : ℝ) ≤ x * (1 + l), 1 / (s : ℝ) :=
-          Finset.sum_le_sum_of_subset_of_nonneg hsub (fun s _ _ => by positivity)
-      _ ≤ C * l / Real.log (Y ^ (1 / 100 : ℝ)) := hmain
-      _ ≤ 400 * C * lam / Real.log Y := by
-          rw [hlogz, div_le_div_iff₀ (by positivity) hlogY0]
-          linarith [mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left e2 hC.le) hlogY0.le]
+  have hshort := hS12 (Y ^ (1 / 100 : ℝ)) hz2 S (hfam S hM)
+  have hcellmass := cell_mass_le (logStart := ell W) (S := S) (G := G)
+    cell hC hYpos hYe hlogY0 hlam0 hlam16 hzlam hshort (Finset.filter_subset _ _) hspos hκ
   -- Lipschitz bound on `U`'s ambient interval
   have hL37 : ∀ u ∈ Set.Icc (ell W - 1) (ell W + Lt W τ + 1),
       ∀ u' ∈ Set.Icc (ell W - 1) (ell W + Lt W τ + 1),
@@ -225,7 +286,7 @@ theorem L38 (cS : ℝ) (hc : 0 < cS) : ∃ c1 > 0, ∀ η τ v : ℝ, 0 < η →
     isCompact_Icc.of_isClosed_subset hclosed (fun u hu => hu.1)
   refine ⟨hcompact, ?_⟩
   -- the occupied cells
-  set H := G.image (fun s : ℕ => ⌊(Real.log (s : ℝ) - ell W) / lam⌋₊) with hH
+  let H := G.image cell
   have hsubU : ∀ k ∈ H, Set.Ico (ell W + k * lam) (ell W + (k + 1) * lam) ⊆ Uset W τ v := by
     intro k hk u' hu'
     obtain ⟨s, hsG, hsk⟩ := Finset.mem_image.1 hk
@@ -256,29 +317,8 @@ theorem L38 (cS : ℝ) (hc : 0 < cS) : ∃ c1 > 0, ∀ η τ v : ℝ, 0 < η →
       _ ≤ Real.sqrt v + Real.sqrt v := add_le_add hdiff hgood
       _ = 2 * Real.sqrt v := (two_mul _).symm
   have hvol := card_mul_le_volume hcompact hlam0 hsubU
-  -- counting
-  have hfib : ∑ k ∈ H, ∑ s ∈ G.filter (fun s : ℕ => ⌊(Real.log (s : ℝ) - ell W) / lam⌋₊ = k), 1 / (s : ℝ) = ms G := by
-    unfold ms
-    exact Finset.sum_fiberwise_of_maps_to (fun s hs => Finset.mem_image_of_mem _ hs) _
-  have hGle : ms G ≤ H.card * (400 * C * lam / Real.log Y) := by
-    rw [← hfib]
-    calc _ ≤ ∑ k ∈ H, 400 * C * lam / Real.log Y := Finset.sum_le_sum fun k _ => hcellmass k
-      _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
-  have hmass := hM.mass
-  have hkey2 : cS * τ * Real.log Y ≤ 800 * C * (H.card * lam) := by
-    have hhalf : cS * τ / 2 ≤ ms G :=
-      (div_le_div_of_nonneg_right hmass (by norm_num)).trans hGhalf
-    have h := hhalf.trans hGle
-    rw [mul_div_assoc', le_div_iff₀ hlogY0] at h
-    calc
-      cS * τ * Real.log Y = (cS * τ / 2 * Real.log Y) * 2 := by ring
-      _ ≤ ((H.card : ℝ) * (400 * C * lam)) * 2 :=
-        mul_le_mul_of_nonneg_right h (by norm_num)
-      _ = 800 * C * (H.card * lam) := by ring
   have hLt : Lt W τ = τ * Real.log Y := by rw [hlogY]; rfl
-  calc cS / (800 * C) * Lt W τ ≤ H.card * lam := by
-        rw [hLt, div_mul_eq_mul_div, div_le_iff₀ (mul_pos (by norm_num) hC)]
-        simpa only [mul_assoc, mul_left_comm, mul_comm] using hkey2
-    _ ≤ _ := hvol
+  exact volume_lower_bound_of_cell_mass (S := S) (G := G) (U := Uset W τ v)
+    cell hC hlogY0 hLt hM.mass hGhalf hcellmass hvol
 
 end E424
