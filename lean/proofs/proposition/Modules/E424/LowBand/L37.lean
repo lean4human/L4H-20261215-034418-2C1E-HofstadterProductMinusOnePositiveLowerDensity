@@ -32,15 +32,18 @@ private theorem L37_shift (f g : ℝ → ℝ) {a b u u' Kf Kg : ℝ}
   have hJc (t : ℝ) (ht : 0 ≤ t) : ContinuousOn (J t) (Set.Icc (a + t) (b + t)) := by
     refine continuousOn_of_lip (C := Kf + Kg) ?_
     intro z hz z' hz'
-    have hA := hfL z z' (by linarith only [hz.1]) (by linarith only [hz'.1])
-    have hB := hgL (z - t) (z' - t) (by linarith only [hz.1]) (by linarith only [hz'.1])
+    have hza : a + t ≤ z := hz.1
+    have hz'a : a + t ≤ z' := hz'.1
+    have hA := hfL z z' ((le_add_of_nonneg_right ht).trans hza)
+      ((le_add_of_nonneg_right ht).trans hz'a)
+    have hB := hgL (z - t) (z' - t) (by linarith only [hza]) (by linarith only [hz'a])
     rw [show z - t - (z' - t) = z - z' by ring] at hB
-    change | |f (z + u) - g (z - t)| - |f (z' + u) - g (z' - t)| | ≤ _
+    change |(|f (z + u) - g (z - t)| - |f (z' + u) - g (z' - t)|)| ≤ _
     exact (abs_abs_sub_le hA hB).trans (le_of_eq (by ring))
   have hJb (t z : ℝ) (ht : 0 ≤ t) (hz : a + t ≤ z) : |J t z| ≤ 2 := by
     have hA := hfB z (by linarith only [hz, ht])
     have hB := hgB (z - t) (by linarith only [hz])
-    change | |f (z + u) - g (z - t)| | ≤ 2
+    change |(|f (z + u) - g (z - t)|)| ≤ 2
     rw [abs_abs, abs_le]
     constructor <;> linarith only [hA.1, hA.2, hB.1, hB.2]
   have hKJ : ∀ z ∈ Set.Icc (a + (u' - u)) b, |J (u' - u) z - J 0 z| ≤ Kg * (u' - u) := by

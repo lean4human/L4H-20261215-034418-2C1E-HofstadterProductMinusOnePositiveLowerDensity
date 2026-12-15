@@ -216,11 +216,13 @@ theorem L40 (η : ℝ) (hη : 0 < η) (hη1 : η ≤ 1 / 1000) : ∃ C > 0, ∀ 
           div_le_div_of_nonneg_right (by linarith only [hr0]) hα.le
       _ = 2 / α * (r0 + Real.sqrt ςn) := by ring
   have hL2' : 2 * L ≤ 0.8 * (τ / η) * W.len := by
-    rw [hLdef, hL]
-    have hscaled : τ * Real.log W.lo ≤ τ / η * W.len := by
+    have hscaled : τ * T ≤ τ / η * W.len := by
       rw [div_mul_eq_mul_div, le_div_iff₀ hη]
       nlinarith only [mul_le_mul_of_nonneg_left hlen hτ.le]
-    linarith only [hscaled]
+    calc
+      2 * L = 0.8 * (τ * T) := by rw [hL]; ring
+      _ ≤ 0.8 * (τ / η) * W.len := by
+        nlinarith only [mul_le_mul_of_nonneg_left hscaled (by norm_num : (0 : ℝ) ≤ 0.8)]
   have h8 : 8 ≤ W.len * e / 2 := by nlinarith only [mul_le_mul_of_nonneg_right hlen he.le, hT3]
   have hK' := mul_le_mul_of_nonneg_left hK hlenp.le
   have hexp : W.len * (2 / α * (r0 + Real.sqrt ςn) + e + 0.8 * (τ / η)) =

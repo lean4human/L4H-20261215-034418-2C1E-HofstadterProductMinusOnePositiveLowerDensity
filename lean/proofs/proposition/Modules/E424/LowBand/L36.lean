@@ -150,6 +150,9 @@ theorem L36 (η cS : ℝ) (hη : 0 < η) (hη1 : η ≤ 1 / 1000) (hc : 0 < cS) 
   have hy_bound : ∀ x, Lo - ell W + 3 ≤ x →
       0 ≤ Fb (Qs (Wy W).lo) x ∧ Fb (Qs (Wy W).lo) x ≤ 2 :=
     fun x hx => ⟨(hFy x (hy_dom x hx)).1, by linarith only [(hFy x (hy_dom x hx)).2.1, hup _ hWlo1]⟩
+  have hKn : 0 ≤ 4 * Qs lo := by
+    unfold Qs
+    exact mul_nonneg (by norm_num) (Real.rpow_nonneg hlo0.le _)
   -- the core estimate
   have key := L36_core (S := S) (φn := Fb (Qs lo)) (φy := Fb (Qs (Wy W).lo)) (a := Lo - ell W + 3)
     (b := Real.log W.hi - ell W - 3 - 2 * Lt W τ) (α := Lo + 3) (β := Real.log W.hi - 3) (ℓ := ell W)
@@ -176,12 +179,12 @@ theorem L36 (η cS : ℝ) (hη : 0 < η) (hη1 : η ≤ 1 / 1000) (hc : 0 < cS) 
       have e4 : 2 ≤ Real.exp 1 := by linarith only [Real.exp_one_gt_d9]
       have e5 := mul_le_mul_of_nonneg_left e4 (Real.exp_pos (β - 1)).le
       linarith only [e1, e2, e3, e5])
-    (by positivity)
+    hKn
     hn_bound (fun x x' hx hx' => (hFn x (hn_dom x hx)).2.2 x' (hn_dom x' hx'))
     hy_bound (fun x x' hx hx' => (hFy x (hy_dom x hx)).2.2 x' (hy_dom x' hx'))
     (by
       calc 4 * Qs lo * Real.exp (-(Lo - ell W + 3)) ≤ 4 * Qs lo * lo ^ (-(0.6 : ℝ)) :=
-            mul_le_mul_of_nonneg_left hexp (by positivity)
+            mul_le_mul_of_nonneg_left hexp hKn
         _ = 4 * (lo ^ (0.59 : ℝ) * lo ^ (-(0.6 : ℝ))) := by unfold Qs; ring
         _ = δ := by rw [← Real.rpow_add hlo0, hδ]; norm_num)
     (by
@@ -203,10 +206,11 @@ theorem L36 (η cS : ℝ) (hη : 0 < η) (hη1 : η ≤ 1 / 1000) (hc : 0 < cS) 
         rw [← Real.rpow_mul hlo0.le, ← Real.rpow_natCast, ← Real.rpow_mul hlo0.le, Real.rpow_def_of_pos hlo0]
         refine Real.exp_le_exp.mpr ?_
         rw [← hLo]
-        have hlenLo : W.len ≤ 4 * η * Lo := hlen2
+        -- The cutoff exponent is 0.4 * 0.01 * 252 = 1 + 8 / 1000.
+        have hlenLo : Λ ≤ 8 * η * Lo := hlen2
         have hηLo := mul_le_mul_of_nonneg_right hη1 hLo0.le
         push_cast
-        nlinarith only [hlenLo, hlen, hηLo, hLo0])
+        nlinarith only [hlenLo, hlen, hΛ, hηLo])
   -- the middle term
   have hΛ0 : 0 < Λ := by linarith only [hΛ20]
   have hbc0 : ∀ n, 0 ≤ badCount S n := fun n => sum_nonneg fun _ _ => ind_nonneg _
