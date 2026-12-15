@@ -9,5 +9,33 @@
   "harness_revision": "4b61356bc65d05ed90cee2f342db5cae1e8c2381",
   "repository": "lean4human/L4H-20261215-034418-2C1E-HofstadterProductMinusOnePositiveLowerDensity",
   "schema": "mathesis.paper-targets.v1",
-  "targets": {}
+  "targets": {
+    "proposition": {
+      "kind": "open-question",
+      "state": "preparing",
+      "target_digest": "92ca7d1a6fadd6d6a4ee3815ae9cbecf53e8e7b9040ab2eac777a0a7ab92d3f7",
+      "source": {
+        "revision": "2332b33f3cfe29093fc857b69e785eaf4c52e6d0",
+        "path": "README.md",
+        "sha256": "0f8037063a4f1afb17b6f4a25259f235c8348d30bc6a9cbf002e5dd324c51852",
+        "authors": [
+          "Douglas Hofstadter"
+        ],
+        "locator": "Paul Erdős, Problems and results on combinatorial number theory III, 1977, printed p. 71, PDF p. 29. The question begins “Another of his problems”.",
+        "prior_credit": "Douglas Hofstadter posed the question and Paul Erdős recorded it in 1977. Samuel Korsky’s 2026 Theorem 1 proves the positive lower bound. The fixed lower-density Lean file credits ChatGPT 5.6 Pro and Samuel Korsky for the informal work and Codex and Boris Alexeev for the formalization. The later Palomar entry credits Dominik Opwis for the natural-density result. Formal Conjectures also credits Claude for the linked formal proof."
+      },
+      "reading": {
+        "en": {
+          "statement": "Begin with the integers $2$ and $3$. At each round, keep all previously obtained values and adjoin $ab-1$ for every pair of distinct values $a,b$ already obtained. Let $A$ be the set of all values obtained in any round. Does $A$ have positive lower asymptotic density? Equivalently, is there a real constant $c>0$ such that\n$$\n\\lvert A\\cap\\{1,\\ldots,N\\}\\rvert\\ge cN\n$$\nfor every sufficiently large positive integer $N$?",
+          "title": "Positive Lower Density of Hofstadter’s Product Minus One Sequence",
+          "value": "This question asks whether a set built from two integers by repeated multiplication and subtraction occupies a fixed positive fraction of every sufficiently long initial interval. The formal statement records the distinct-factor rule and the uniform counting bound so that the original density question can be checked precisely."
+        },
+        "zh": {
+          "statement": "从整数 $2$ 和 $3$ 出发。每轮保留此前得到的所有数，并对其中每对互异的数 $a,b$ 加入 $ab-1$。记 $A$ 为各轮中得到的所有数构成的集合。$A$ 的下渐近密度是否为正？等价地，是否存在实常数 $c>0$，使所有充分大的正整数 $N$ 均满足下式？\n$$\n\\lvert A\\cap\\{1,\\ldots,N\\}\\rvert\\ge cN\n$$",
+          "title": "霍夫施塔特乘积减一数列的正下密度",
+          "value": "这个问题研究从两个整数反复作乘法和减法得到的集合，是否在每个充分长的初始区间内都占固定的正比例。形式化明确了互异因子的条件及统一的计数下界，使原来的密度问题可以精确验证。"
+        }
+      }
+    }
+  }
 }
