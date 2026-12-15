@@ -17,6 +17,132 @@ open Finset Filter
 
 namespace E424
 
+private theorem L27_badPlus_bound {η N0 B e0 : ℝ} (W : Win) (S : Finset ℕ) (H : ℕ)
+    (hW : W.Adm η N0) (hL0 : 0 < W.len) (hB0 : 0 ≤ B)
+    (hs_one : ∀ s ∈ S, 1 ≤ s) (hmsmem : ∀ s ∈ S, s ∈ A ∧ s % 9 ≠ 0)
+    (hrcB : ∀ n : ℕ, 1 ≤ n → (n : ℝ) ≤ W.hi + H → rc S n ≤ B)
+    (hG3 : ∀ s ∈ S, (W.div s).mu G3 ≤ e0)
+    (hEs3 : W.E (fun n => ind (3 * n ∈ Es 3)) ≤ 3 * (e0 + e0)) :
+    W.E (fun n => ∑ s ∈ S with s ∣ n, ind (F n > F (n / s))) ≤ 6 * B * e0 + ms S * e0 := by
+  have hlo0 := hW.lo_pos
+  have hhi0 := hW.hi_pos
+  have hhi := hW.lo_lt.le
+  have hmono1 := Win.E_mono (W := W) hL0.le
+    (g := fun n => ∑ s ∈ S with s ∣ n, ind (F n > F (n / s)))
+    (g' := fun n => rc S n * ind (3 * n ∈ Es 3) + ∑ s ∈ S with s ∣ n, ind (n / s ∈ G3))
+    fun n hn => badPlus_le S hmsmem n (one_le_of_mem_pts hW hn)
+  have hmono2 := Win.E_mono (W := W) hL0.le
+    (g := fun n => rc S n * ind (3 * n ∈ Es 3) + ∑ s ∈ S with s ∣ n, ind (n / s ∈ G3))
+    (g' := fun n => B * ind (3 * n ∈ Es 3) + ∑ s ∈ S with s ∣ n, ind (n / s ∈ G3))
+    fun n hn => by
+      have hn1 := one_le_of_mem_pts hW hn
+      have hnh : (n : ℝ) ≤ W.hi := ((Win.mem_pts hlo0.le hhi0.le).mp hn).2
+      have hbound := hrcB n hn1 (hnh.trans (le_add_of_nonneg_right (Nat.cast_nonneg H)))
+      exact add_le_add_right (mul_le_mul_of_nonneg_right hbound (ind_nonneg (3 * n ∈ Es 3))) _
+  rw [Win.E_add, Win.E_add, Win.E_const_mul, E_family_eq W hlo0 hhi S hs_one (fun x => ind (x ∈ G3))] at hmono2
+  rw [Win.E_add, E_family_eq W hlo0 hhi S hs_one (fun x => ind (x ∈ G3))] at hmono1
+  have hfam : ∑ s ∈ S, 1 / (s : ℝ) * (W.div s).E (fun x => ind (x ∈ G3)) ≤ ms S * e0 := by
+    rw [ms, Finset.sum_mul]
+    exact sum_le_sum fun s hs => mul_le_mul_of_nonneg_left (hG3 s hs) (by positivity)
+  linarith only [hmono1, hmono2, hfam, mul_le_mul_of_nonneg_left hEs3 hB0]
+
+private theorem L27_card_error {η C q : ℝ} (W : Win) (S : Finset ℕ) (H : ℕ)
+    (hη : 0 < η) (hCpos : 0 < C) (hq : 0 < q) (hlo0 : 0 < W.lo) (hL0 : 0 < W.len)
+    (hlenl : η * Real.log W.lo ≤ W.len) (hHl : (H : ℝ) ≤ Real.log W.lo) (hHpos : (1 : ℝ) ≤ H)
+    (hs_one : ∀ s ∈ S, 1 ≤ s) (hs_sup : ∀ s ∈ S, (s : ℝ) ≤ W.lo ^ (0.47 : ℝ))
+    (hqlo : C / (η * q) ≤ W.lo ^ (0.06 : ℝ)) :
+    C * ((S.card : ℝ) ^ 2 * Real.sqrt H / (W.lo * W.len)) ≤ q := by
+  have hcard : (S.card : ℝ) ≤ W.lo ^ (0.47 : ℝ) := by
+    have h1 : S.card ≤ (Icc 1 ⌊W.lo ^ (0.47 : ℝ)⌋₊).card :=
+      card_le_card fun s hs => mem_Icc.mpr ⟨hs_one s hs, Nat.le_floor (hs_sup s hs)⟩
+    rw [Nat.card_Icc] at h1
+    have h2 : ((⌊W.lo ^ (0.47 : ℝ)⌋₊ : ℕ) : ℝ) ≤ W.lo ^ (0.47 : ℝ) := Nat.floor_le (by positivity)
+    have h3 : (S.card : ℝ) ≤ ((⌊W.lo ^ (0.47 : ℝ)⌋₊ : ℕ) : ℝ) := by exact_mod_cast (by omega : S.card ≤ _)
+    exact h3.trans h2
+  have hc2 : (S.card : ℝ) ^ 2 ≤ W.lo ^ (0.94 : ℝ) := by
+    calc (S.card : ℝ) ^ 2 ≤ (W.lo ^ (0.47 : ℝ)) ^ 2 := pow_le_pow_left₀ (Nat.cast_nonneg _) hcard 2
+      _ = W.lo ^ (0.94 : ℝ) := by
+        rw [← Real.rpow_natCast, ← Real.rpow_mul hlo0.le]; norm_num
+  have hsqH : Real.sqrt H ≤ Real.log W.lo := by
+    refine le_trans (Real.sqrt_le_iff.mpr ⟨by positivity, le_self_pow₀ hHpos (by norm_num)⟩) hHl
+  have h1 : W.lo ^ (0.06 : ℝ) * W.lo ^ (0.94 : ℝ) = W.lo := by
+    rw [← Real.rpow_add hlo0]; norm_num
+  have h2 : C ≤ W.lo ^ (0.06 : ℝ) * (η * q) :=
+    (div_le_iff₀ (mul_pos hη hq)).mp hqlo
+  have key : C * ((S.card : ℝ) ^ 2 * Real.sqrt H) ≤ q * (W.lo * W.len) := by
+    calc C * ((S.card : ℝ) ^ 2 * Real.sqrt H) ≤ C * (W.lo ^ (0.94 : ℝ) * Real.log W.lo) := by
+          gcongr
+      _ ≤ (W.lo ^ (0.06 : ℝ) * (η * q)) * (W.lo ^ (0.94 : ℝ) * Real.log W.lo) := by gcongr
+      _ = (W.lo ^ (0.06 : ℝ) * W.lo ^ (0.94 : ℝ)) * (η * q * Real.log W.lo) := by ring
+      _ = W.lo * (η * q * Real.log W.lo) := by rw [h1]
+      _ = q * W.lo * (η * Real.log W.lo) := by ring
+      _ ≤ q * W.lo * W.len := mul_le_mul_of_nonneg_left hlenl (by positivity)
+      _ = q * (W.lo * W.len) := by ring
+  rw [← mul_div_assoc, div_le_iff₀ (by positivity)]
+  exact key
+
+private theorem L27_div_compare {η τ e κ : ℝ} (W : Win) (s : ℕ)
+    (hη : 0 < η) (hτ : 0 < τ) (hτ1 : τ ≤ 1 / 100) (he : 0 < e) (hκ2 : κ ≤ 0.46)
+    (hlo0 : 0 < W.lo) (hlo1 : 1 ≤ W.lo) (hhi : W.lo ≤ W.hi) (hL0 : 0 < W.len)
+    (hlenl : η * Real.log W.lo ≤ W.len) (hlen1 : 1 ≤ W.len)
+    (hspos : (0 : ℝ) < s) (hs_ge : W.lo ^ κ ≤ s) (hs_sup : (s : ℝ) ≤ W.lo ^ (κ * (1 + τ)))
+    (hlarge : 8 / e ≤ W.lo ^ (0.49 : ℝ)) :
+    (W.div s).E F ≤ (W.div (W.lo ^ κ)).E F + (2 * τ / η + e / 2) := by
+  have hY0 : 0 < W.lo ^ κ := Real.rpow_pos_of_pos hlo0 κ
+  have hκle : κ ≤ 1 := by linarith only [hκ2]
+  have hc1 : 1 ≤ (s : ℝ) / W.lo ^ κ := by
+    rw [le_div_iff₀ hY0, one_mul]
+    exact hs_ge
+  have hlo' : 0 < (W.div (W.lo ^ κ)).lo := div_pos hlo0 hY0
+  have hd := E_div_diff (W.div (W.lo ^ κ)) hlo' (div_le_div_of_nonneg_right hhi hY0.le)
+    (by rw [Win.len_div hY0.ne']; exact hL0) ((s : ℝ) / W.lo ^ κ) hc1 F F_nonneg F_le_one
+  have hW' : (W.div (W.lo ^ κ)).div ((s : ℝ) / W.lo ^ κ) = W.div s := by
+    simp only [Win.div]
+    congr 1 <;> field_simp
+  have hlo'eq : (W.div (W.lo ^ κ)).lo = W.lo / W.lo ^ κ := rfl
+  rw [hW', Win.len_div hY0.ne', hlo'eq] at hd
+  have hd1 := (le_abs_self _).trans hd
+  have hlogc : Real.log ((s : ℝ) / W.lo ^ κ) ≤ τ * Real.log W.lo := by
+    rw [Real.log_div hspos.ne' hY0.ne', Real.log_rpow hlo0]
+    have hslog : Real.log (s : ℝ) ≤ κ * (1 + τ) * Real.log W.lo := by
+      rw [← Real.log_rpow hlo0]
+      exact Real.log_le_log hspos hs_sup
+    have hτlog := mul_nonneg hτ.le (Real.log_nonneg hlo1)
+    calc
+      Real.log (s : ℝ) - κ * Real.log W.lo
+          ≤ κ * (1 + τ) * Real.log W.lo - κ * Real.log W.lo := sub_le_sub_right hslog _
+      _ = κ * (τ * Real.log W.lo) := by ring
+      _ ≤ 1 * (τ * Real.log W.lo) := mul_le_mul_of_nonneg_right hκle hτlog
+      _ = τ * Real.log W.lo := one_mul _
+  have hκτ : κ * τ ≤ (0.01 : ℝ) := calc
+    κ * τ ≤ 1 * τ := mul_le_mul_of_nonneg_right hκle hτ.le
+    _ = τ := one_mul _
+    _ ≤ 0.01 := hτ1.trans (by norm_num)
+  have hcle : (s : ℝ) / W.lo ^ κ ≤ W.lo ^ (0.01 : ℝ) := by
+    rw [div_le_iff₀ hY0]
+    calc (s : ℝ) ≤ W.lo ^ (κ * (1 + τ)) := hs_sup
+      _ = W.lo ^ κ * W.lo ^ (κ * τ) := by rw [← Real.rpow_add hlo0]; ring_nf
+      _ ≤ W.lo ^ κ * W.lo ^ (0.01 : ℝ) := mul_le_mul_of_nonneg_left
+          (Real.rpow_le_rpow_of_exponent_le hlo1 hκτ) hY0.le
+      _ = _ := mul_comm _ _
+  have hlo'ge : W.lo ^ (0.5 : ℝ) ≤ W.lo / W.lo ^ κ := by
+    calc W.lo ^ (0.5 : ℝ) ≤ W.lo ^ (1 - κ) :=
+          Real.rpow_le_rpow_of_exponent_le hlo1 (by linarith only [hκ2])
+      _ = W.lo / W.lo ^ κ := by rw [Real.rpow_sub hlo0, Real.rpow_one]
+  have hlo'pos : 0 < W.lo / W.lo ^ κ := div_pos hlo0 hY0
+  have h1 : 2 * Real.log ((s : ℝ) / W.lo ^ κ) / W.len ≤ 2 * τ / η := by
+    rw [div_le_div_iff₀ hL0 hη]
+    have hlogη := mul_le_mul_of_nonneg_right hlogc hη.le
+    have hlenτ := mul_le_mul_of_nonneg_left hlenl hτ.le
+    linarith only [hlogη, hlenτ]
+  have h2 : 4 * ((s : ℝ) / W.lo ^ κ) / (W.lo / W.lo ^ κ) / W.len ≤ e / 2 :=
+    (div_le_self (by positivity) hlen1).trans (L27_small hlo1 he hcle hlo'ge hlo'pos hlarge)
+  have hsum : (2 * Real.log ((s : ℝ) / W.lo ^ κ) + 4 * ((s : ℝ) / W.lo ^ κ) / (W.lo / W.lo ^ κ)) / W.len
+      ≤ 2 * τ / η + e / 2 := by
+    rw [add_div]
+    exact add_le_add h1 h2
+  linarith only [hd1.trans hsum]
+
 /-- **Lemma 27**, macroscopic rigidity. `N0` depends on `η, cS, τ, e` only, not on `β, ε, ε', Nε`. -/
 theorem L27 (η cS τ e : ℝ) (hη : 0 < η) (hη1 : η ≤ 1 / 1000) (hc : 0 < cS) (hτ : 0 < τ)
     (hτ1 : τ ≤ 1 / 100) (he : 0 < e) : ∃ N0 : ℝ, ∀ (β ε ε' Nε : ℝ), 0 ≤ ε → 0 ≤ ε' → Ext η β ε Nε →
@@ -64,19 +190,21 @@ theorem L27 (η cS τ e : ℝ) (hη : 0 < η) (hη1 : η ≤ 1 / 1000) (hc : 0 <
   have hWmm : W.Adm η Nmm := hW.mono (le_trans (le_max_right _ _) (le_max_right _ _))
   have hlo3 := hW.three_le
   have hlo0 : 0 < W.lo := hW.lo_pos
-  have hlo1 : 1 ≤ W.lo := by linarith
+  have hlo1 : 1 ≤ W.lo := by linarith only [hlo3]
   have hl1 := hW.one_lt_log
   have hL0 := hW.len_pos hη
   have hlenl : η * Real.log W.lo ≤ W.len := hW.le_len
   have hhi : W.lo ≤ W.hi := hW.lo_lt.le
   have hhi0 : 0 < W.hi := hW.hi_pos
   have hlen1 : 1 ≤ W.len := by
-    have : 1 ≤ η * Real.log W.lo := by rw [div_le_iff₀ hη] at f4; linarith
-    linarith
+    have hlogη := (div_le_iff₀ hη).mp f4
+    rw [mul_comm (Real.log W.lo) η] at hlogη
+    exact hlogη.trans hlenl
   have hmem := hS.mem
-  have hY1 : 1 ≤ W.lo ^ κ := Real.one_le_rpow hlo1 (by linarith)
-  have hY0 : 0 < W.lo ^ κ := by linarith
-  have hθ : κ * (1 + τ) ≤ 0.47 := by linarith [mul_nonneg (sub_nonneg.2 hκ2) hτ.le]
+  have hY1 : 1 ≤ W.lo ^ κ := Real.one_le_rpow hlo1 (by linarith only [hκ1])
+  have hY0 : 0 < W.lo ^ κ := Real.rpow_pos_of_pos hlo0 κ
+  have hθ : κ * (1 + τ) ≤ 0.47 := by
+    linarith only [hκ2, hτ1, mul_nonneg (sub_nonneg.2 hκ2) hτ.le]
   -- every `s ∈ S` lies in `[1, lo^0.47]`
   have hs_sup' : ∀ s ∈ S, (s : ℝ) ≤ W.lo ^ (κ * (1 + τ)) := fun s hs => by
     refine ((hmem s hs).2.2.2.1).trans (le_of_eq ?_)
@@ -85,9 +213,8 @@ theorem L27 (η cS τ e : ℝ) (hη : 0 < η) (hη1 : η ≤ 1 / 1000) (hc : 0 <
     (hs_sup' s hs).trans (Real.rpow_le_rpow_of_exponent_le hlo1 hθ)
   have hs_ge : ∀ s ∈ S, W.lo ^ κ ≤ s := fun s hs => (hmem s hs).2.2.1
   have hs_one : ∀ s ∈ S, 1 ≤ s := fun s hs => by
-    have := hs_ge s hs
-    have : (1 : ℝ) ≤ s := by linarith
-    exact_mod_cast this
+    have hs1 : (1 : ℝ) ≤ s := hY1.trans (hs_ge s hs)
+    exact_mod_cast hs1
   have hs_pos : ∀ s ∈ S, (0 : ℝ) < s := fun s hs => by
     have := hs_one s hs; exact_mod_cast this
   have hN2 : max N1 3 ≤ W.lo ^ (1 / 2 : ℝ) := by
@@ -127,7 +254,8 @@ theorem L27 (η cS τ e : ℝ) (hη : 0 < η) (hη1 : η ≤ 1 / 1000) (hc : 0 <
     have h2 : Real.exp W.len ≤ W.lo ^ (0.004 : ℝ) := by
       rw [Real.rpow_def_of_pos hlo0]
       refine Real.exp_le_exp.mpr ?_
-      linarith [mul_nonneg (sub_nonneg.2 hη1) (by linarith : 0 ≤ Real.log W.lo)]
+      have hscaled := mul_le_mul_of_nonneg_right hη1 (Real.log_nonneg hlo1)
+      linarith only [hlen, hscaled]
     calc W.hi = W.lo * Real.exp W.len := h1
       _ ≤ W.lo * W.lo ^ (0.004 : ℝ) := by gcongr
       _ = W.lo ^ (1.004 : ℝ) := by
@@ -141,7 +269,7 @@ theorem L27 (η cS τ e : ℝ) (hη : 0 < η) (hη1 : η ≤ 1 / 1000) (hc : 0 <
     have hnz : (n : ℝ) ≤ ((W.lo ^ κ) ^ (1 / 100 : ℝ)) ^ 335 := by
       rw [← hz, ← Real.rpow_natCast, ← Real.rpow_mul hlo0.le]
       refine hnh.trans ?_
-      calc W.hi + H ≤ 2 * W.hi := by linarith
+      calc W.hi + H ≤ 2 * W.hi := by linarith only [hHl, hlogle, hhi]
         _ ≤ W.lo ^ (0.001 : ℝ) * W.lo ^ (1.004 : ℝ) := by
           calc 2 * W.hi ≤ W.lo ^ (0.001 : ℝ) * W.hi := mul_le_mul_of_nonneg_right f6 hhi0.le
             _ ≤ _ := mul_le_mul_of_nonneg_left hhi_le (Real.rpow_nonneg hlo0.le _)
@@ -153,32 +281,14 @@ theorem L27 (η cS τ e : ℝ) (hη : 0 < η) (hη1 : η ≤ 1 / 1000) (hc : 0 <
   -- Step 1: the bad set. `E_W Bad⁺ ≤ 6 B e0 + m e0`.
   have hmsmem : ∀ s ∈ S, s ∈ A ∧ s % 9 ≠ 0 := fun s hs =>
     ⟨(hmem s hs).1, by have := (hmem s hs).2.1; omega⟩
-  have hBad : W.E (fun n => ∑ s ∈ S with s ∣ n, ind (F n > F (n / s))) ≤ 6 * B * e0 + ms S * e0 := by
-    have h3 : W.E (fun n => ind (3 * n ∈ Es 3)) ≤ 3 * (e0 + e0) := by
-      have := hmm W hWmm 3 (by norm_num) (by exact_mod_cast hc3 W.lo f3) (Es 3)
-      refine this.trans ?_
-      have h1 : W.mu (Es 3) ≤ e0 := hPW.1.2.1
-      have h2 : W.edge ≤ e0 := f5
-      push_cast; linarith
-    have hmono1 := Win.E_mono (W := W) hL0.le
-      (g := fun n => ∑ s ∈ S with s ∣ n, ind (F n > F (n / s)))
-      (g' := fun n => rc S n * ind (3 * n ∈ Es 3) + ∑ s ∈ S with s ∣ n, ind (n / s ∈ G3))
-      fun n hn => badPlus_le S hmsmem n (one_le_of_mem_pts hW hn)
-    have hmono2 := Win.E_mono (W := W) hL0.le
-      (g := fun n => rc S n * ind (3 * n ∈ Es 3) + ∑ s ∈ S with s ∣ n, ind (n / s ∈ G3))
-      (g' := fun n => B * ind (3 * n ∈ Es 3) + ∑ s ∈ S with s ∣ n, ind (n / s ∈ G3))
-      fun n hn => by
-        have hn1 := one_le_of_mem_pts hW hn
-        have hnh : (n : ℝ) ≤ W.hi := ((Win.mem_pts hlo0.le hhi0.le).mp hn).2
-        have := hrcB n hn1 (by linarith [(Nat.cast_nonneg H : (0 : ℝ) ≤ H)])
-        linarith [mul_le_mul_of_nonneg_right this (ind_nonneg (3 * n ∈ Es 3))]
-    rw [Win.E_add, Win.E_add, Win.E_const_mul, E_family_eq W hlo0 hhi S hs_one (fun x => ind (x ∈ G3))] at hmono2
-    rw [Win.E_add, E_family_eq W hlo0 hhi S hs_one (fun x => ind (x ∈ G3))] at hmono1
-    have hfam : ∑ s ∈ S, 1 / (s : ℝ) * (W.div s).E (fun x => ind (x ∈ G3)) ≤ ms S * e0 := by
-      rw [ms, Finset.sum_mul]
-      exact sum_le_sum fun s hs => mul_le_mul_of_nonneg_left (hG3 s hs) (by positivity)
-    have := mul_le_mul_of_nonneg_left h3 hB0
-    linarith
+  have hEs3 : W.E (fun n => ind (3 * n ∈ Es 3)) ≤ 3 * (e0 + e0) := by
+    have hmul := hmm W hWmm 3 (by norm_num) (by exact_mod_cast hc3 W.lo f3) (Es 3)
+    refine hmul.trans ?_
+    have hμ : W.mu (Es 3) ≤ e0 := hPW.1.2.1
+    have hedge : W.edge ≤ e0 := f5
+    push_cast
+    linarith only [hμ, hedge]
+  have hBad := L27_badPlus_bound W S H hW hL0 hB0 hs_one hmsmem hrcB hG3 hEs3
   -- Step 3: the identity.
   have hid : W.E (badCount S) = ∑ s ∈ S, 1 / (s : ℝ) * (W.div s).E F
       - W.E (fun n => F n * rc S n)
@@ -229,84 +339,15 @@ theorem L27 (η cS τ e : ℝ) (hη : 0 < η) (hη1 : η ≤ 1 / 1000) (hc : 0 <
     have h2 := (div_le_iff₀ (by positivity)).mp f9
     calc C * (B * H / (W.lo * W.len)) ≤ C * (B / (η * W.lo)) := by gcongr
       _ = C * B / (η * W.lo) := by ring
-      _ ≤ q := by rw [div_le_iff₀ (by positivity)]; linarith
-  have hcard : (S.card : ℝ) ≤ W.lo ^ (0.47 : ℝ) := by
-    have h1 : S.card ≤ (Icc 1 ⌊W.lo ^ (0.47 : ℝ)⌋₊).card :=
-      card_le_card fun s hs => mem_Icc.mpr ⟨hs_one s hs, Nat.le_floor (hs_sup s hs)⟩
-    rw [Nat.card_Icc] at h1
-    have h2 : ((⌊W.lo ^ (0.47 : ℝ)⌋₊ : ℕ) : ℝ) ≤ W.lo ^ (0.47 : ℝ) := Nat.floor_le (by positivity)
-    have h3 : (S.card : ℝ) ≤ ((⌊W.lo ^ (0.47 : ℝ)⌋₊ : ℕ) : ℝ) := by exact_mod_cast (by omega : S.card ≤ _)
-    exact h3.trans h2
-  have hc2 : (S.card : ℝ) ^ 2 ≤ W.lo ^ (0.94 : ℝ) := by
-    calc (S.card : ℝ) ^ 2 ≤ (W.lo ^ (0.47 : ℝ)) ^ 2 := pow_le_pow_left₀ (Nat.cast_nonneg _) hcard 2
-      _ = W.lo ^ (0.94 : ℝ) := by
-        rw [← Real.rpow_natCast, ← Real.rpow_mul hlo0.le]; norm_num
-  have hsqH : Real.sqrt H ≤ Real.log W.lo := by
-    refine le_trans (Real.sqrt_le_iff.mpr ⟨by positivity, le_self_pow₀ hHpos (by norm_num)⟩) hHl
-  have t3 : C * ((S.card : ℝ) ^ 2 * Real.sqrt H / (W.lo * W.len)) ≤ q := by
-    have h1 : W.lo ^ (0.06 : ℝ) * W.lo ^ (0.94 : ℝ) = W.lo := by
-      rw [← Real.rpow_add hlo0]; norm_num
-    have h2 : C ≤ W.lo ^ (0.06 : ℝ) * (η * q) := by
-      have := (div_le_iff₀ (by positivity)).mp f10; linarith
-    have key : C * ((S.card : ℝ) ^ 2 * Real.sqrt H) ≤ q * (W.lo * W.len) := by
-      calc C * ((S.card : ℝ) ^ 2 * Real.sqrt H) ≤ C * (W.lo ^ (0.94 : ℝ) * Real.log W.lo) := by
-            gcongr
-        _ ≤ (W.lo ^ (0.06 : ℝ) * (η * q)) * (W.lo ^ (0.94 : ℝ) * Real.log W.lo) := by gcongr
-        _ = (W.lo ^ (0.06 : ℝ) * W.lo ^ (0.94 : ℝ)) * (η * q * Real.log W.lo) := by ring
-        _ = W.lo * (η * q * Real.log W.lo) := by rw [h1]
-        _ = q * W.lo * (η * Real.log W.lo) := by ring
-        _ ≤ q * W.lo * W.len := mul_le_mul_of_nonneg_left hlenl (by positivity)
-        _ = q * (W.lo * W.len) := by ring
-    rw [← mul_div_assoc, div_le_iff₀ (by positivity)]
-    exact key
+      _ ≤ q := by rw [div_le_iff₀ (by positivity)]; linarith only [h2]
+  have t3 := L27_card_error W S H hη hCpos hq hlo0 hL0 hlenl hHl hHpos hs_one hs_sup f10
   have hT := L27_budget (X1 := 1 / Real.sqrt H) (X2 := B * H / (W.lo * W.len))
     (X3 := (S.card : ℝ) ^ 2 * Real.sqrt H / (W.lo * W.len)) hB0 hCpos he ha0 ha1 hτ hτ1
     ((mul_le_mul_of_nonneg_right hac hτ.le).trans hS.mass) hmpos he0def hqdef t1 t2 t3
   -- `W/s` versus `W/Y`, for `s ∈ S`.
-  have hdiff : ∀ s ∈ S, (W.div s).E F ≤ (W.div (W.lo ^ κ)).E F + (2 * τ / η + e / 2) := fun s hs => by
-    have hspos := hs_pos s hs
-    have hc1 : 1 ≤ (s : ℝ) / W.lo ^ κ := by rw [le_div_iff₀ hY0]; linarith [hs_ge s hs]
-    have hlo' : 0 < (W.div (W.lo ^ κ)).lo := div_pos hlo0 hY0
-    have hd := E_div_diff (W.div (W.lo ^ κ)) hlo' (div_le_div_of_nonneg_right hhi hY0.le)
-      (by rw [Win.len_div hY0.ne']; exact hL0) ((s : ℝ) / W.lo ^ κ) hc1 F F_nonneg F_le_one
-    have hW' : (W.div (W.lo ^ κ)).div ((s : ℝ) / W.lo ^ κ) = W.div s := by
-      simp only [Win.div]
-      congr 1 <;> field_simp
-    rw [hW', Win.len_div hY0.ne'] at hd
-    have hd1 := (le_abs_self _).trans hd
-    have hlogY : Real.log (W.lo ^ κ) = κ * Real.log W.lo := Real.log_rpow hlo0 κ
-    have hlogc : Real.log ((s : ℝ) / W.lo ^ κ) ≤ τ * Real.log W.lo := by
-      rw [Real.log_div hspos.ne' hY0.ne', hlogY]
-      have h1 : Real.log (s : ℝ) ≤ κ * (1 + τ) * Real.log W.lo := by
-        rw [← Real.log_rpow hlo0]; exact Real.log_le_log hspos (hs_sup' s hs)
-      nlinarith [mul_nonneg hτ.le (by linarith : 0 ≤ Real.log W.lo)]
-    have hcle : (s : ℝ) / W.lo ^ κ ≤ W.lo ^ (0.01 : ℝ) := by
-      rw [div_le_iff₀ hY0]
-      calc (s : ℝ) ≤ W.lo ^ (κ * (1 + τ)) := hs_sup' s hs
-        _ = W.lo ^ κ * W.lo ^ (κ * τ) := by rw [← Real.rpow_add hlo0]; ring_nf
-        _ ≤ W.lo ^ κ * W.lo ^ (0.01 : ℝ) := mul_le_mul_of_nonneg_left
-            (Real.rpow_le_rpow_of_exponent_le hlo1
-              (by linarith [mul_nonneg (sub_nonneg.2 hκ2) hτ.le])) (Real.rpow_nonneg hlo0.le _)
-        _ = _ := mul_comm _ _
-    have hlo'ge : W.lo ^ (0.5 : ℝ) ≤ W.lo / W.lo ^ κ := by
-      rw [← Real.rpow_one_sub' hlo0.le (by intro h; linarith)]
-      exact Real.rpow_le_rpow_of_exponent_le hlo1 (by linarith)
-    have hlo'pos : 0 < W.lo / W.lo ^ κ := div_pos hlo0 hY0
-    have hlo'eq : (W.div (W.lo ^ κ)).lo = W.lo / W.lo ^ κ := rfl
-    rw [hlo'eq] at hd1
-    have hcpos : 0 < (s : ℝ) / W.lo ^ κ := by positivity
-    have h1 : 2 * Real.log ((s : ℝ) / W.lo ^ κ) / W.len ≤ 2 * τ / η := by
-      rw [div_le_div_iff₀ hL0 hη]
-      have := mul_le_mul_of_nonneg_right hlogc hη.le
-      have := mul_le_mul_of_nonneg_left hlenl hτ.le
-      linarith
-    have h2 : 4 * ((s : ℝ) / W.lo ^ κ) / (W.lo / W.lo ^ κ) / W.len ≤ e / 2 := by
-      have h3 := L27_small hlo1 he hcle hlo'ge hlo'pos f11
-      refine le_trans (div_le_self (by positivity) hlen1) h3
-    have : (2 * Real.log ((s : ℝ) / W.lo ^ κ) + 4 * ((s : ℝ) / W.lo ^ κ) / (W.lo / W.lo ^ κ)) / W.len
-        ≤ 2 * τ / η + e / 2 := by
-      rw [add_div]; linarith
-    linarith
+  have hdiff : ∀ s ∈ S, (W.div s).E F ≤ (W.div (W.lo ^ κ)).E F + (2 * τ / η + e / 2) :=
+    fun s hs => L27_div_compare W s hη hτ hτ1 he hκ2 hlo0 hlo1 hhi hL0 hlenl hlen1
+      (hs_pos s hs) (hs_ge s hs) (hs_sup' s hs) f11
   have hbc0 : 0 ≤ W.E (badCount S) :=
     Win.E_nonneg hL0.le fun n _ => Finset.sum_nonneg fun s _ => ind_nonneg _
   have hSig1 : ∑ s ∈ S, 1 / (s : ℝ) * (W.div s).E F ≤ ms S * (β + ε) := by
@@ -316,6 +357,7 @@ theorem L27 (η cS τ e : ℝ) (hη : 0 < η) (hη1 : η ≤ 1 / 1000) (hc : 0 <
       ms S * ((W.div (W.lo ^ κ)).E F + (2 * τ / η + e / 2)) := by
     rw [ms, Finset.sum_mul]
     exact sum_le_sum fun s hs => mul_le_mul_of_nonneg_left (hdiff s hs) (by positivity)
-  exact L27_final hmpos he hE hid hrc hSig1 hSig2 hbc0 (by linarith)
+  exact L27_final hmpos he hE hid hrc hSig1 hSig2 hbc0
+    ((add_le_add_right (mul_le_mul_of_nonneg_left hBad (by norm_num)) _).trans hT)
 
 end E424

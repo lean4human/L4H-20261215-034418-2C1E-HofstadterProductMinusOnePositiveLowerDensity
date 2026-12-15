@@ -22,6 +22,64 @@ theorem L35_bounds : ∃ N0 : ℝ, ∀ lo ≥ N0, ∀ x, Real.log lo + 1 ≤ x �
     ∀ x', Real.log lo + 1 ≤ x' → |Fb (Qs lo) x - Fb (Qs lo) x'| ≤ 4 * Qs lo * |x - x'| :=
   Sm35.bounds
 
+private theorem L35_dyadic_cutoff {η N0 : ℝ} (W : Win) (hW : W.Adm η N0)
+    (hη1 : η ≤ 1 / 1000) (hlo1 : 1 ≤ W.lo) :
+    ∀ k ∈ W.dy, ((2 : ℝ) ^ k) ^ (0.58 : ℝ) ≤ W.lo ^ (-(0.005 : ℝ)) * Qs W.lo := by
+  have hlo0 := hW.lo_pos
+  have hhi0 := hW.hi_pos
+  have hlen : W.len = Real.log W.hi - Real.log W.lo := Real.log_div hhi0.ne' hlo0.ne'
+  have hhi : W.hi ≤ W.lo ^ (1.008 : ℝ) := by
+    rw [← Real.log_le_log_iff hhi0 (by positivity), Real.log_rpow hlo0]
+    have hη8 : 8 * η ≤ (0.008 : ℝ) := by linarith only [hη1]
+    have hscaled := mul_le_mul_of_nonneg_right hη8 (Real.log_nonneg hlo1)
+    linarith only [hW.len_le, hlen, hscaled]
+  intro k hk
+  have hk2 := (mem_filter.mp hk).2.2
+  have hp0 : (0 : ℝ) < 2 ^ k := by positivity
+  calc ((2 : ℝ) ^ k) ^ (0.58 : ℝ) ≤ (W.lo ^ (1.008 : ℝ)) ^ (0.58 : ℝ) :=
+        Real.rpow_le_rpow hp0.le (by linarith only [hk2, hhi, hp0.le]) (by norm_num)
+    _ = W.lo ^ (0.58464 : ℝ) := by rw [← Real.rpow_mul hlo0.le]; norm_num
+    _ ≤ W.lo ^ (0.585 : ℝ) := Real.rpow_le_rpow_of_exponent_le hlo1 (by norm_num)
+    _ = W.lo ^ (-(0.005 : ℝ)) * Qs W.lo := by
+        unfold Qs; rw [← Real.rpow_add hlo0]; norm_num
+
+private theorem L35_error_budget {K e e1 lo L T H : ℝ} (hK : 0 < K) (hlo0 : 0 < lo)
+    (he1 : e1 = e / (4 * K)) (he10 : 0 < e1) (hL21 : 21 ≤ L) (hHL : L ≤ H)
+    (hH : H = T * L) (hT0 : 0 < T) (hLe : 1 / e1 ≤ L) (hloE : 1 / e1 ≤ lo ^ (0.01 : ℝ)) :
+    K * (1 / H ^ 2 + e1 + (lo ^ (-(0.005 : ℝ))) ^ 2 + (T / H) ^ 4) ≤ e := by
+  have hL1 : 1 ≤ L := (by norm_num : (1 : ℝ) ≤ 21).trans hL21
+  have hL0 : 0 < L := zero_lt_one.trans_le hL1
+  have hLe' : 1 / L ≤ e1 := by
+    rw [div_le_iff₀ hL0, mul_comm e1 L]
+    exact (div_le_iff₀ he10).mp hLe
+  have hH1 : 1 ≤ H := hL1.trans hHL
+  have hHsq : H ≤ H ^ 2 := by
+    calc H = 1 * H := (one_mul _).symm
+      _ ≤ H * H := mul_le_mul_of_nonneg_right hH1 (zero_le_one.trans hH1)
+      _ = H ^ 2 := (pow_two _).symm
+  have t1 : 1 / H ^ 2 ≤ e1 := (one_div_le_one_div_of_le hL0 (hHL.trans hHsq)).trans hLe'
+  have t2 : (lo ^ (-(0.005 : ℝ))) ^ 2 ≤ e1 := by
+    have hpow : (lo ^ (-(0.005 : ℝ))) ^ 2 = 1 / lo ^ (0.01 : ℝ) := by
+      rw [pow_two, ← Real.rpow_add hlo0, one_div, ← Real.rpow_neg hlo0.le]; norm_num
+    rw [hpow, div_le_iff₀ (Real.rpow_pos_of_pos hlo0 _), mul_comm e1]
+    exact (div_le_iff₀ he10).mp hloE
+  have t3 : (T / H) ^ 4 ≤ e1 := by
+    have hratio : T / H = 1 / L := by
+      rw [hH]
+      field_simp [hT0.ne', hL0.ne'] <;> ring
+    rw [hratio]
+    calc (1 / L) ^ 4 ≤ (1 / L) ^ 1 :=
+          pow_le_pow_of_le_one (by positivity) ((div_le_one hL0).mpr hL1) (by norm_num)
+      _ = 1 / L := pow_one _
+      _ ≤ e1 := hLe'
+  calc
+    K * (1 / H ^ 2 + e1 + (lo ^ (-(0.005 : ℝ))) ^ 2 + (T / H) ^ 4)
+      ≤ K * (e1 + e1 + e1 + e1) :=
+        mul_le_mul_of_nonneg_left (add_le_add (add_le_add (add_le_add t1 le_rfl) t2) t3) hK.le
+    _ = e := by
+      rw [he1]
+      field_simp [hK.ne'] <;> ring
+
 /-- **Lemma 35**, main bound. Step (1) uses the *averaged* discrepancy `(1/H') ∑_h D_W(h)`. -/
 theorem L35 (η : ℝ) (hη : 0 < η) (hη1 : η ≤ 1 / 1000) : ∃ C > 0, ∀ e > 0, ∃ N0 : ℝ,
     ∀ W : Win, W.Adm η N0 →
@@ -53,27 +111,34 @@ theorem L35 (η : ℝ) (hη : 0 < η) (hη1 : η ≤ 1 / 1000) : ∃ C > 0, ∀ 
   obtain ⟨_, hD, _⟩ := hD W (hW.mono (le_max_left _ _))
   have hLpos := hW.len_pos hη
   have hlo0 := hW.lo_pos
-  have hlo1 : 1 ≤ W.lo := by linarith [hW.three_le]
-  have hhi0 := hW.hi_pos
+  have hlo1 : 1 ≤ W.lo := by linarith only [hW.three_le]
   set lo := W.lo with hlo
   set L := Real.log lo with hL
   have hL21 : 21 ≤ L := (le_max_left _ _).trans ((le_max_left _ _).trans h1)
   have hL6 : 6 / η ≤ L := (le_max_right _ _).trans ((le_max_left _ _).trans h1)
   have hLe : 1 / e1 ≤ L := (le_max_right _ _).trans h1
-  have hL0 : 0 < L := by linarith
+  have hL1 : 1 ≤ L := (by norm_num : (1 : ℝ) ≤ 21).trans hL21
+  have hL0 : 0 < L := zero_lt_one.trans_le hL1
   have hlen6 : 6 ≤ W.len := by
-    rw [div_le_iff₀ hη] at hL6
-    linarith [hW.le_len]
+    have hlenl : η * L ≤ W.len := hW.le_len
+    rw [div_le_iff₀ hη, mul_comm L η] at hL6
+    exact hL6.trans hlenl
   set T := H1 lo with hT
   have hTp : T = L ^ p := hH1 lo
-  have hT1 : 1 ≤ T := by rw [hTp]; exact one_le_pow₀ (by linarith)
-  have hT0 : 0 < T := by linarith
+  have hT1 : 1 ≤ T := by rw [hTp]; exact one_le_pow₀ hL1
+  have hT0 : 0 < T := zero_lt_one.trans_le hT1
   set H := T * L with hH
-  have hHL : L ≤ H := by rw [hH]; nlinarith
-  have hH0 : 0 < H := by positivity
+  have hHL : L ≤ H := by
+    rw [hH]
+    simpa only [one_mul] using mul_le_mul_of_nonneg_right hT1 hL0.le
+  have hTH : T ≤ H := by
+    rw [hH]
+    simpa only [mul_one] using mul_le_mul_of_nonneg_left hL1 hT0.le
+  have hH0 : 0 < H := hL0.trans_le hHL
   have h21 : 21 * H ≤ L ^ (p + 2) := by
-    have : L ^ (p + 2) = H * L := by rw [hH, hTp]; ring
-    rw [this]; nlinarith
+    have hpow : L ^ (p + 2) = H * L := by rw [hH, hTp]; ring
+    rw [hpow, mul_comm 21 H]
+    exact mul_le_mul_of_nonneg_left hL21 hH0.le
   have h21' : 21 * H ≤ lo ^ (0.1 : ℝ) := h21.trans h2
   have hpow : ∀ a : ℝ, a ≤ 1 → lo ^ a ≤ lo := fun a ha => by
     calc lo ^ a ≤ lo ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le hlo1 ha
@@ -81,69 +146,31 @@ theorem L35 (η : ℝ) (hη : 0 < η) (hη1 : η ≤ 1 / 1000) : ∃ C > 0, ∀ 
   set M := ⌈20 * H⌉₊ with hM
   have hM1 : 20 * H ≤ M := Nat.le_ceil _
   have hM2 : (M : ℝ) ≤ 21 * H := by
-    have := (Nat.ceil_lt_add_one (by positivity : 0 ≤ 20 * H)).le
-    linarith
-  have hlen' : W.len = Real.log W.hi - L := Real.log_div hhi0.ne' hlo0.ne'
-  have key := hex W (Qs lo) H T M (lo ^ (-(0.005 : ℝ))) e1 hlo1 hW.lo_lt hlen6 h4 (by linarith)
+    have hceil : (M : ℝ) ≤ 20 * H + 1 :=
+      (Nat.ceil_lt_add_one (by positivity : 0 ≤ 20 * H)).le
+    linarith only [hceil, hL21, hHL]
+  have key := hex W (Qs lo) H T M (lo ^ (-(0.005 : ℝ))) e1 hlo1 hW.lo_lt hlen6 h4
+    (by linarith only [hL21, hHL])
     (by
-      calc 20 * H ^ 2 ≤ (21 * H) * (21 * H) := by nlinarith
+      calc 20 * H ^ 2 ≤ (21 * H) * (21 * H) := by nlinarith only [sq_nonneg H]
         _ ≤ lo ^ (0.1 : ℝ) * lo ^ (0.1 : ℝ) := by gcongr
         _ = lo ^ (0.2 : ℝ) := by rw [← Real.rpow_add hlo0]; norm_num
         _ ≤ lo := hpow _ (by norm_num))
     (by
       calc Qs lo * H ≤ lo ^ (0.59 : ℝ) * lo ^ (0.1 : ℝ) := by
             unfold Qs
-            refine mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+            exact mul_le_mul_of_nonneg_left (by linarith only [h21', hH0]) (by positivity)
         _ = lo ^ (0.69 : ℝ) := by rw [← Real.rpow_add hlo0]; norm_num
         _ ≤ lo := hpow _ (by norm_num))
-    hM1 hM2 (hM2.trans (h21'.trans (hpow _ (by norm_num)))) hT0 (by rw [hH]; nlinarith) hT1
-    (by positivity) he10.le
-    (by
-      intro k hk
-      have hk2 := (mem_filter.mp hk).2.2
-      have hp0 : (0 : ℝ) < 2 ^ k := by positivity
-      have hhi : W.hi ≤ lo ^ (1.008 : ℝ) := by
-        rw [← Real.log_le_log_iff hhi0 (by positivity), Real.log_rpow hlo0]
-        have := hW.len_le
-        have : 8 * η * L ≤ 0.008 * L := by
-          refine mul_le_mul_of_nonneg_right (by linarith) hL0.le
-        linarith
-      calc ((2 : ℝ) ^ k) ^ (0.58 : ℝ) ≤ (lo ^ (1.008 : ℝ)) ^ (0.58 : ℝ) :=
-            Real.rpow_le_rpow hp0.le (by linarith) (by norm_num)
-        _ = lo ^ (0.58464 : ℝ) := by rw [← Real.rpow_mul hlo0.le]; norm_num
-        _ ≤ lo ^ (0.585 : ℝ) := Real.rpow_le_rpow_of_exponent_le hlo1 (by norm_num)
-        _ = lo ^ (-(0.005 : ℝ)) * Qs lo := by
-            unfold Qs; rw [← Real.rpow_add hlo0]; norm_num)
+    hM1 hM2 (hM2.trans (h21'.trans (hpow _ (by norm_num)))) hT0 hTH hT1
+    (by positivity) he10.le (L35_dyadic_cutoff W hW hη1 hlo1)
     (by
       intro h hh1 hhM
       rw [Win.sum_eq_E_mul hLpos]
       refine mul_le_mul_of_nonneg_right ?_ hLpos.le
       refine hD h hh1 (le_trans ?_ (hM2.trans h21))
       exact_mod_cast hhM)
-  refine key.trans (add_le_add le_rfl (mul_le_mul_of_nonneg_right ?_ hLpos.le))
-  have hLe' : 1 / L ≤ e1 := by
-    rw [div_le_iff₀ he10] at hLe
-    rw [div_le_iff₀ hL0]; linarith
-  have hL1 : 1 / L ≤ 1 := by rw [div_le_one hL0]; linarith
-  have hL0' : 0 ≤ 1 / L := by positivity
-  have t1 : 1 / H ^ 2 ≤ e1 := by
-    refine le_trans ?_ hLe'
-    have : L ≤ H ^ 2 := by nlinarith
-    exact one_div_le_one_div_of_le hL0 this
-  have t2 : (lo ^ (-(0.005 : ℝ))) ^ 2 ≤ e1 := by
-    have : (lo ^ (-(0.005 : ℝ))) ^ 2 = 1 / lo ^ (0.01 : ℝ) := by
-      rw [pow_two, ← Real.rpow_add hlo0, one_div, ← Real.rpow_neg hlo0.le]; norm_num
-    rw [this, div_le_iff₀ (by positivity)]
-    rw [div_le_iff₀ he10] at h3
-    linarith
-  have t3 : (T / H) ^ 4 ≤ e1 := by
-    have : T / H = 1 / L := by rw [hH]; field_simp
-    rw [this]
-    refine le_trans ?_ hLe'
-    calc (1 / L) ^ 4 ≤ (1 / L) ^ 1 := pow_le_pow_of_le_one hL0' hL1 (by norm_num)
-      _ = 1 / L := pow_one _
-  calc K * (1 / H ^ 2 + e1 + (lo ^ (-(0.005 : ℝ))) ^ 2 + (T / H) ^ 4) ≤ K * (e1 + e1 + e1 + e1) := by
-        gcongr
-    _ = e := by rw [he1]; field_simp; norm_num
+  have hbudget := L35_error_budget hK hlo0 he1 he10 hL21 hHL hH hT0 hLe h3
+  exact key.trans (add_le_add le_rfl (mul_le_mul_of_nonneg_right hbudget hLpos.le))
 
 end E424
