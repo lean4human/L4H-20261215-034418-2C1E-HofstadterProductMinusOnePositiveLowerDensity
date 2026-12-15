@@ -78,7 +78,7 @@ private theorem l25_holder_term {K j y e B D : ℝ}
   have hj2 : 1 ≤ j ^ 2 := one_le_pow₀ hj
   have hv0 : 0 ≤ K * j ^ 2 + B := add_nonneg (mul_nonneg hK (sq_nonneg j)) hB0
   have hv : K * j ^ 2 + B ≤ (K + 1) * j ^ 2 := calc
-    _ ≤ K * j ^ 2 + j ^ 2 := add_le_add_left (hB.trans hj2) _
+    _ ≤ K * j ^ 2 + j ^ 2 := add_le_add (le_refl (K * j ^ 2)) (hB.trans hj2)
     _ = _ := by ring
   have hjpow : (j ^ 2) ^ (1 / 4 : ℝ) = j ^ (1 / 2 : ℝ) := by
     rw [← Real.rpow_two j, ← Real.rpow_mul hj0.le]
