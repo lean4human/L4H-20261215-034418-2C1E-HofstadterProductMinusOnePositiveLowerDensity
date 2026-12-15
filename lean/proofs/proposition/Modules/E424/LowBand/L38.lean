@@ -246,9 +246,15 @@ theorem L38 (cS : ℝ) (hc : 0 < cS) : ∃ c1 > 0, ∀ η τ v : ℝ, 0 < η →
     have h8 : 8 * Q * |u' - Real.log (s : ℝ)| ≤ Real.sqrt v := by
       rw [abs_sub_comm, ← hQlam]
       exact mul_le_mul_of_nonneg_left hdist (by linarith)
-    have := (abs_le.1 hlip).2
+    have hdiff : dq W τ u' - dq W τ (Real.log (s : ℝ)) ≤ Real.sqrt v :=
+      (abs_le.1 hlip).2.trans h8
     show dq W τ u' ≤ 2 * Real.sqrt v
-    linarith
+    calc
+      dq W τ u' =
+          dq W τ u' - dq W τ (Real.log (s : ℝ)) + dq W τ (Real.log (s : ℝ)) :=
+        (sub_add_cancel _ _).symm
+      _ ≤ Real.sqrt v + Real.sqrt v := add_le_add hdiff hgood
+      _ = 2 * Real.sqrt v := (two_mul _).symm
   have hvol := card_mul_le_volume hcompact hlam0 hsubU
   -- counting
   have hfib : ∑ k ∈ H, ∑ s ∈ G.filter (fun s : ℕ => ⌊(Real.log (s : ℝ) - ell W) / lam⌋₊ = k), 1 / (s : ℝ) = ms G := by
@@ -260,13 +266,19 @@ theorem L38 (cS : ℝ) (hc : 0 < cS) : ∃ c1 > 0, ∀ η τ v : ℝ, 0 < η →
       _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
   have hmass := hM.mass
   have hkey2 : cS * τ * Real.log Y ≤ 800 * C * (H.card * lam) := by
-    have h := le_trans (by linarith : cS * τ / 2 ≤ ms G) hGle
+    have hhalf : cS * τ / 2 ≤ ms G :=
+      (div_le_div_of_nonneg_right hmass (by norm_num)).trans hGhalf
+    have h := hhalf.trans hGle
     rw [mul_div_assoc', le_div_iff₀ hlogY0] at h
-    linarith
+    calc
+      cS * τ * Real.log Y = (cS * τ / 2 * Real.log Y) * 2 := by ring
+      _ ≤ ((H.card : ℝ) * (400 * C * lam)) * 2 :=
+        mul_le_mul_of_nonneg_right h (by norm_num)
+      _ = 800 * C * (H.card * lam) := by ring
   have hLt : Lt W τ = τ * Real.log Y := by rw [hlogY]; rfl
   calc cS / (800 * C) * Lt W τ ≤ H.card * lam := by
-        rw [hLt, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
-        linarith
+        rw [hLt, div_mul_eq_mul_div, div_le_iff₀ (mul_pos (by norm_num) hC)]
+        simpa only [mul_assoc, mul_left_comm, mul_comm] using hkey2
     _ ≤ _ := hvol
 
 end E424
